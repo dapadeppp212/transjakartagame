@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Koridor: Jakarta</title>
+<style>
+:root{--bg:#f4f2ec;--ink:#1b2430;--ink2:#4a5663;--muted:#8a94a0;--card:rgba(255,255,255,.95);--stroke:#e4e0d6;--blue:#1e6bff;--warn:#f08a00;--bad:#e03a3a;--good:#00a870}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"Inter","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+.card{background:var(--card);border:1px solid var(--stroke);border-radius:14px;box-shadow:0 4px 18px rgba(27,36,48,.08);backdrop-filter:blur(6px)}
+.btn{border:1px solid var(--stroke);background:#fff;border-radius:10px;height:34px;min-width:34px;padding:0 10px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s,transform .1s}
+.btn:hover{background:#f2f0ea}.btn:active{transform:scale(.96)}
+.btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.danger{color:var(--bad);border-color:#f1c9c9}.btn.danger.arm{background:var(--bad);color:#fff}
+/* HUD */
+#hudL{position:fixed;left:14px;top:14px;width:272px;padding:12px 14px}
+#hudL .r1{display:flex;align-items:baseline;gap:10px}
+#hDay{font-size:20px;font-weight:800;letter-spacing:-.02em}
+#hPhase{font-size:12px;font-weight:700;color:var(--ink2);display:flex;align-items:center;gap:6px}
+#phaseDot{width:8px;height:8px;border-radius:50%;background:#f5a623;display:inline-block}
+#hClock{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink2);font-size:13px}
+#dayBar{position:relative;height:6px;border-radius:4px;margin:9px 0 10px;display:flex;overflow:hidden;background:#eee}
+#dayBar i{display:block;height:100%}
+#dayCur{position:absolute;top:-2px;width:3px;height:10px;background:var(--ink);border-radius:2px;left:0;transition:left .1s linear}
+.stats{display:flex;gap:18px}
+.stats small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.stats b{font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#hudR{position:fixed;right:14px;top:14px;display:flex;gap:6px;padding:6px}
+#pausedBadge{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:800;font-size:12px;letter-spacing:.14em;padding:7px 14px;border-radius:20px}
+#hint{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#fff;border:1px solid var(--stroke);border-radius:20px;padding:7px 14px;font-size:12px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+#toasts{position:fixed;left:50%;top:96px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:5}
+.toast{background:var(--ink);color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.18);animation:tin .25s ease-out;max-width:88vw;text-align:center}
+.toast.bad{background:var(--bad)}.toast.warn{background:var(--warn)}.toast.info{background:#fff;color:var(--ink);border:1px solid var(--stroke)}
+.toast.out{opacity:0;transform:translateY(-6px);transition:.4s}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+/* Panel */
+#panel{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);padding:10px 12px;max-width:calc(100vw - 20px);display:flex;flex-direction:column;gap:9px}
+.pTop{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.stock{display:flex;gap:6px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#f3f1eb;border-radius:8px;padding:4px 9px;font-size:12px}
+.pill i{font-style:normal;color:var(--ink2);font-weight:600}.pill b{font-weight:800;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:6px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.chip{--c:#999;min-width:170px;border:1.5px solid var(--stroke);border-left:6px solid var(--c);border-radius:10px;background:#fff;padding:7px 9px;display:flex;flex-direction:column;gap:5px;cursor:pointer;flex:0 0 auto}
+.chip.active{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 22%,transparent)}
+.chip.empty{background:transparent;border-style:dashed;color:var(--ink2)}
+.chip.armed{background:color-mix(in srgb,var(--c) 10%,#fff);border-style:solid;border-color:var(--c)}
+.cTop{display:flex;align-items:center;gap:6px}.cTop b{font-size:13px}
+.cTop .x{margin-left:auto;border:0;background:transparent;color:var(--muted);font-size:13px;padding:0 2px}.cTop .x:hover{color:var(--bad)}
+.tag{border:1px solid var(--c);background:transparent;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;color:var(--c)}
+.tag.main{background:var(--c);color:#fff}
+.cMeta{font-size:11px;color:var(--ink2);font-weight:600;font-variant-numeric:tabular-nums}.cMeta.hot{color:var(--bad)}
+.cBtns{display:flex;gap:5px}.cBtns button{flex:1;border:1px solid var(--stroke);background:#faf9f6;border-radius:6px;font-size:11px;font-weight:700;padding:3px 0}.cBtns button:hover{background:#efede6}
+/* Feed warga */
+#feed{position:fixed;right:14px;top:72px;width:304px;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:8px;z-index:4;pointer-events:none}
+.tw{--sc:#8a94a0;pointer-events:auto;cursor:pointer;display:flex;gap:9px;background:rgba(255,255,255,.97);border:1px solid var(--stroke);border-left:4px solid var(--sc);border-radius:14px;padding:9px 11px;box-shadow:0 6px 18px rgba(27,36,48,.12);animation:twin .38s cubic-bezier(.2,.9,.3,1.25);transition:opacity .45s,transform .45s}
+.tw.pos{--sc:#00a870}.tw.neg{--sc:#e03a3a}.tw.fun{--sc:#f5a623}
+.tw.out{opacity:0;transform:translateX(26px)}
+.tw .av{width:32px;height:32px;border-radius:50%;flex:0 0 auto;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.tw .bd{min-width:0;flex:1}
+.tw .hd{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden}
+.tw .hd b{font-weight:800;overflow:hidden;text-overflow:ellipsis}
+.tw .hd .vf{font-style:normal;background:#1e6bff;color:#fff;border-radius:50%;width:13px;height:13px;font-size:9px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.tw .hd span{color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.tw .hd em{margin-left:auto;font-style:normal;flex:0 0 auto}
+.tw .tx{font-size:12.5px;line-height:1.4;margin-top:3px;word-break:break-word}
+.tw .ft{display:flex;gap:14px;margin-top:5px;font-size:11px;color:var(--muted)}
+@keyframes twin{from{opacity:0;transform:translateX(30px) scale(.96)}to{opacity:1;transform:none}}
+/* Screens */
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(244,242,236,.78);backdrop-filter:blur(5px);z-index:10;padding:16px;overflow:auto}
+.box{background:#fff;border:1px solid var(--stroke);border-radius:20px;padding:28px 30px;box-shadow:0 20px 60px rgba(27,36,48,.14);max-width:560px;width:100%}
+.box.wide{max-width:820px}
+h1{margin:0;font-size:44px;line-height:1;letter-spacing:-.04em;font-weight:900}h1 span{display:block;color:var(--blue);font-weight:800;font-size:28px;letter-spacing:-.02em;margin-top:4px}
+.logoRow{display:flex;gap:14px;align-items:center}
+.logoMark{width:54px;height:54px;flex:0 0 auto}
+.lead{color:var(--ink2);margin:14px 0 18px;line-height:1.5;font-size:15px}
+.primary{background:var(--ink);color:#fff;border:0;border-radius:12px;padding:13px 28px;font-weight:800;font-size:16px;transition:transform .12s,box-shadow .12s;box-shadow:0 6px 16px rgba(27,36,48,.25)}
+.primary:hover{transform:translateY(-1px)}.primary:active{transform:scale(.97)}
+.sec{background:#f3f1eb;color:var(--ink);border:0;border-radius:12px;padding:13px 18px;font-weight:700;font-size:14px}
+.best{margin-top:16px;color:var(--ink2);font-size:13px}.best b{color:var(--ink);font-size:18px;margin-left:6px}
+.how{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:13px;color:var(--ink2);line-height:1.45}
+.how b{color:var(--ink)}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:18px}
+.up{position:relative;text-align:left;background:#fff;border:1.5px solid var(--stroke);border-radius:16px;padding:18px 16px;display:flex;flex-direction:column;gap:8px;transition:transform .15s,border-color .15s,box-shadow .15s;min-height:170px}
+.up:hover{transform:translateY(-4px);border-color:var(--blue);box-shadow:0 12px 28px rgba(30,107,255,.16)}
+.up .k{position:absolute;right:12px;top:10px;font-size:11px;font-weight:800;color:var(--muted)}
+.up .ic{width:44px;height:44px;border-radius:12px;background:#eef3ff;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800}
+.up b{font-size:16px}.up small{color:var(--ink2);font-size:12.5px;line-height:1.45}
+h2{margin:0;font-size:26px;letter-spacing:-.02em;font-weight:800}
+.sub{color:var(--ink2);margin-top:6px;font-size:14px}
+.cause{background:#fdf0f0;border:1px solid #f4cccc;color:#8a2323;border-radius:12px;padding:12px 14px;margin:16px 0;font-size:14px;line-height:1.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cell{background:#f6f4ef;border-radius:12px;padding:10px 12px}.cell small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800}.cell b{font-size:18px;font-variant-numeric:tabular-nums}.cell em{display:block;font-style:normal;font-size:12px;color:var(--ink2);margin-top:2px}
+.badge{display:inline-block;background:var(--good);color:#fff;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:800;margin-left:8px;vertical-align:middle}
+.actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+#debug{position:fixed;left:14px;top:128px;width:250px;padding:12px;font-size:12px;z-index:6}
+#debug h4{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#debug .g{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+#dbgInfo{font-variant-numeric:tabular-nums;color:var(--ink2);line-height:1.5;white-space:pre}
+body[data-screen="start"] #feed,body[data-screen="start"] #hudL,body[data-screen="start"] #hudR,body[data-screen="start"] #panel,body[data-screen="start"] #debug{display:none}
+@media (max-width:720px){#feed{width:228px;top:132px;right:10px}.tw{padding:7px 9px}.tw .tx{font-size:11.5px}.tw .ft{display:none}#hudR{max-width:136px;flex-wrap:wrap;justify-content:flex-end}#debug{top:auto;bottom:150px}#hudL{width:210px;padding:9px 10px}.stats b{font-size:17px}#hDay{font-size:16px}h1{font-size:34px}.box{padding:22px 20px}.chip{min-width:150px}}
+</style>
+</head>
+<body data-screen="start">
+<canvas id="cv"></canvas>
+
+<div id="hudL" class="card">
+  <div class="r1"><b id="hDay">Hari 1</b><span id="hPhase"><i id="phaseDot"></i><span id="hPhaseT">Pagi Sibuk</span></span><span id="hClock">05:30</span></div>
+  <div id="dayBar"><i style="width:22.2%;background:#f5b942"></i><i style="width:33.3%;background:#8fc7ee"></i><i style="width:22.2%;background:#f08a4b"></i><i style="width:22.3%;background:#6b6fb5"></i><b id="dayCur"></b></div>
+  <div class="stats"><div><small>Terlayani</small><b id="hServed">0</b></div><div><small>Skor</small><b id="hScore">0</b></div></div>
+</div>
+<div id="hudR" class="card">
+  <button class="btn" id="bPause" title="Jeda (Spasi)">⏸</button>
+  <button class="btn on" id="b1" title="Kecepatan 1×">1×</button>
+  <button class="btn" id="b2" title="Kecepatan 2×">2×</button>
+  <button class="btn" id="bZin" title="Zoom in (+)">＋</button>
+  <button class="btn" id="bZout" title="Zoom out (−)">－</button>
+  <button class="btn" id="bView" title="Pusatkan peta (0)">⌖</button>
+  <button class="btn on" id="bChat" title="Tampilkan/sembunyikan curhatan warga (C)">💬</button>
+  <button class="btn" id="bMute" title="Bisukan suara (M)">🔊</button>
+  <button class="btn" id="bDebug" title="Debug (D)">⚙</button>
+</div>
+<div id="pausedBadge" class="hidden">DIJEDA</div>
+<div id="hint" class="hidden"></div>
+<div id="toasts"></div>
+<div id="feed"></div>
+<div id="panel" class="card"></div>
+
+<div id="debug" class="card hidden">
+  <h4>Debug &amp; Reset</h4>
+  <div id="dbgInfo"></div>
+  <div class="g">
+    <button class="btn" data-dbg="pax">+5 penumpang</button>
+    <button class="btn" data-dbg="station">+ Halte</button>
+    <button class="btn" data-dbg="day">Lewati hari</button>
+    <button class="btn" data-dbg="event">Picu event</button>
+    <button class="btn" data-dbg="stock">+ Stok</button>
+    <button class="btn" data-dbg="menu">Ke menu</button>
+    <button class="btn danger" data-dbg="reset">Reset game</button>
+    <button class="btn danger" data-dbg="best">Reset rekor</button>
+  </div>
+</div>
+
+<div id="start" class="screen">
+  <div class="box">
+    <div class="logoRow">
+      <svg class="logoMark" viewBox="0 0 54 54"><rect width="54" height="54" rx="14" fill="#1b2430"/><path d="M10 38 L22 22 L34 30 L44 14" fill="none" stroke="#1e6bff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="38" r="4.5" fill="#fff"/><rect x="18" y="18" width="8" height="8" fill="#fff"/><circle cx="44" cy="14" r="4.5" fill="#fff"/></svg>
+      <h1>Koridor<span>Jakarta</span></h1>
+    </div>
+    <p class="lead">Rancang jaringan Transjakarta, atur headway, dan jaga setiap halte tetap lengang selama mungkin. Tidak ada garis akhir — hanya hari yang makin padat.</p>
+    <button class="primary" id="btnPlay">Main</button>
+    <div class="best">Rekor terbaik <b id="bestScore">0</b></div>
+    <ul class="how">
+      <li><b>Seret</b> dari halte ke halte lain untuk membuat atau memperpanjang koridor. <b>Klik kanan</b> pada ruas untuk mencabutnya.</li>
+      <li><b>●</b> pemukiman &nbsp; <b>■</b> perkantoran &nbsp; <b>▲</b> pusat transit. Penumpang menunggu sesuai bentuk tujuannya.</li>
+      <li><b>Geser peta</b> dengan menyeret ruang kosong; <b>scroll</b> atau <b>cubit</b> untuk zoom, <b>0</b> untuk memusatkan. Tanda panah merah di tepi layar = halte di luar layar yang hampir penuh.</li>
+      <li><b>Klik bus</b> = short-turn. <b>Seret bus</b> ke halte mana pun (bahkan koridor lain) = pindahkan bus, gratis dan kapan saja. Koridor Utama butuh Separator untuk menyeberangi sungai.</li>
+    </ul>
+  </div>
+</div>
+
+<div id="upgrade" class="screen hidden">
+  <div class="box wide">
+    <h2 id="upTitle">Akhir Hari</h2>
+    <div class="sub" id="upSub"></div>
+    <div id="cards"></div>
+  </div>
+</div>
+
+<div id="over" class="screen hidden">
+  <div class="box">
+    <h2 id="ovTitle">Jaringan Lumpuh</h2>
+    <div class="cause" id="ovCause"></div>
+    <div class="grid" id="ovGrid"></div>
+    <div class="actions"><button class="primary" id="btnRestart">Main Lagi</button><button class="sec" id="btnMenu">Menu</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+/* =====================================================================
+   KORIDOR: JAKARTA — satu file, tanpa dependensi.
+   Modul: State · Graph/Routing · Simulation/Headway · Events/Upgrades ·
+          Audio · Renderer · Input · UI
+   ===================================================================== */
+const W = 1600, H = 900, TAU = Math.PI * 2, INK = '#1b2430';
+const WB = { x0: -350, y0: -150, x1: 1950, y1: 1050 }; // batas dunia yang bisa digeser
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const pad2 = n => String(n).padStart(2, '0');
+const fmtTime = s => Math.floor(s / 60) + ':' + pad2(Math.floor(s % 60));
+const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function mix(h1, h2, t) { const a = parseInt(h1.slice(1), 16), b = parseInt(h2.slice(1), 16); return `rgb(${Math.round(lerp(a >> 16, b >> 16, t))},${Math.round(lerp((a >> 8) & 255, (b >> 8) & 255, t))},${Math.round(lerp(a & 255, b & 255, t))})`; }
+function rrect(c, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function pathShape(c, type, x, y, r) {
+  c.beginPath();
+  if (type === 'circle') c.arc(x, y, r, 0, TAU);
+  else if (type === 'square') { const s = r * .88; c.rect(x - s, y - s, s * 2, s * 2); }
+  else { const R = r * 1.15; c.moveTo(x, y - R); c.lineTo(x + R * .866, y + R * .5); c.lineTo(x - R * .866, y + R * .5); c.closePath(); }
+}
+function distSeg(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+  let t = l2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2 : 0; t = clamp(t, 0, 1);
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+function segInt(p1, p2, p3, p4) {
+  const d1x = p2.x - p1.x, d1y = p2.y - p1.y, d2x = p4.x - p3.x, d2y = p4.y - p3.y;
+  const den = d1x * d2y - d1y * d2x; if (Math.abs(den) < 1e-9) return null;
+  const t = ((p3.x - p1.x) * d2y - (p3.y - p1.y) * d2x) / den;
+  const u = ((p3.x - p1.x) * d1y - (p3.y - p1.y) * d1x) / den;
+  if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return { x: p1.x + t * d1x, y: p1.y + t * d1y, ang: Math.atan2(d1y, d1x) };
+  return null;
+}
+function makePoly(pts) { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)); return { pts, cum, len: cum[cum.length - 1] }; }
+function polyAt(poly, d) {
+  d = clamp(d, 0, poly.len); const { pts, cum } = poly; let i = 1;
+  while (i < pts.length - 1 && cum[i] < d) i++;
+  const sl = (cum[i] - cum[i - 1]) || 1, t = (d - cum[i - 1]) / sl, a = pts[i - 1], b = pts[i];
+  return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), ang: Math.atan2(b.y - a.y, b.x - a.x) };
+}
+
+/* ------------------------------ Konfigurasi ------------------------------ */
+const CFG = {
+  dayLen: 45, baseCap: 6, hubCapBonus: 5, overflowTime: 34,
+  speed: { main: 125, feeder: 88 }, cap: { main: 10, feeder: 6 }, gandengMult: 2,
+  maxLines: 5, startLines: 2, maxStations: 26, laneGap: 10, maxBusPerLine: 8,
+  stHitR: 30, busHitR: 16, riverClear: 62, minDist: 125,
+  spawnBase: 4.4, actT: 0.13, actTHub: 0.065
+};
+const PHASES = [
+  { id: 'pagi', name: 'Pagi Sibuk', from: 0, to: 4 / 18, h0: 5.5, h1: 9.5, rush: true, note: 'arus menuju perkantoran, feeder melambat', color: '#f5b942' },
+  { id: 'siang', name: 'Siang Normal', from: 4 / 18, to: 10 / 18, h0: 9.5, h1: 15.5, rush: false, note: 'lalu lintas normal', color: '#8fc7ee' },
+  { id: 'sore', name: 'Sore Pulang Kantor', from: 10 / 18, to: 14 / 18, h0: 15.5, h1: 19.5, rush: true, note: 'arus pulang ke pemukiman, feeder melambat', color: '#f08a4b' },
+  { id: 'malam', name: 'Malam', from: 14 / 18, to: 1.0001, h0: 19.5, h1: 23.5, rush: false, note: 'penumpang berkurang', color: '#6b6fb5' }
+];
+const phaseAt = p => { for (const ph of PHASES) if (p < ph.to) return ph; return PHASES[3]; };
+const clockAt = p => { const ph = phaseAt(p), f = clamp((p - ph.from) / (Math.min(ph.to, 1) - ph.from), 0, 1), h = lerp(ph.h0, ph.h1, f); return pad2(Math.floor(h)) + ':' + pad2(Math.floor((h % 1) * 60)); };
+const COLORS = ['#1e6bff', '#00a870', '#8b3fd9', '#e8348f', '#0aa6b8'];
+const SHAPE = { circle: { name: 'pemukiman', glyph: '●' }, square: { name: 'perkantoran', glyph: '■' }, triangle: { name: 'pusat transit', glyph: '▲' } };
+const NAMES = {
+  circle: [['Ciputat', 'CPT'], ['Kalideres', 'KLD'], ['Pondok Kopi', 'PKP'], ['Cipinang', 'CPN'], ['Bintaro', 'BTR'], ['Kebon Jeruk', 'KBJ'], ['Cinere', 'CNR'], ['Lebak Bulus', 'LBB'], ['Pasar Minggu', 'PSM'], ['Tebet', 'TBT'], ['Cakung', 'CKG'], ['Duren Sawit', 'DSW'], ['Kembangan', 'KMB'], ['Cibubur', 'CBB'], ['Pesing', 'PSG'], ['Rawamangun', 'RWM']],
+  square: [['Dukuh Atas', 'DKA'], ['Sudirman', 'SDM'], ['Semanggi', 'SMG'], ['Kuningan', 'KNG'], ['Komsen', 'KMS'], ['Gatot Subroto', 'GTS'], ['Thamrin', 'THM'], ['Mega Kuningan', 'MGK'], ['Gambir', 'GBR'], ['Rasuna Said', 'RSS'], ['SCBD', 'SCB'], ['Pancoran', 'PCR']],
+  triangle: [['Cawang Sentral', 'CSW'], ['Harmoni', 'HRM'], ['Blok M', 'BLM'], ['Manggarai', 'MGR'], ['Kp. Rambutan', 'KRB'], ['Pulo Gadung', 'PGD'], ['Grogol', 'GRG'], ['Senen', 'SNN'], ['Tanah Abang', 'TNB'], ['Kota', 'KOT']]
+};
+const RATE = { pagi: { circle: 1.7, square: .45, triangle: 1 }, siang: { circle: .9, square: 1.1, triangle: 1 }, sore: { circle: .5, square: 1.7, triangle: 1 }, malam: { circle: .5, square: .45, triangle: .5 } };
+const DEST = {
+  pagi: { circle: { square: .65, triangle: .35 }, square: { circle: .5, triangle: .5 }, triangle: { square: .6, circle: .4 } },
+  siang: { circle: { square: .5, triangle: .5 }, square: { circle: .5, triangle: .5 }, triangle: { square: .5, circle: .5 } },
+  sore: { circle: { square: .4, triangle: .6 }, square: { circle: .7, triangle: .3 }, triangle: { circle: .65, square: .35 } },
+  malam: { circle: { square: .4, triangle: .6 }, square: { circle: .75, triangle: .25 }, triangle: { circle: .7, square: .3 } }
+};
+const capFor = (type, g) => CFG.cap[type] * (g ? CFG.gandengMult : 1);
+
+/* ------------------------------ Sungai ------------------------------ */
+const River = {
+  pts: [],
+  init() {
+    const cx = rand(870, 1050), p1 = rand(0, TAU), p2 = rand(0, TAU), a1 = rand(55, 95), a2 = rand(20, 40);
+    this.pts = []; for (let y = -900; y <= 1800; y += 30) this.pts.push({ x: cx + a1 * Math.sin(y / 170 + p1) + a2 * Math.sin(y / 67 + p2), y });
+  },
+  dist(x, y) { let m = 1e9; const p = { x, y }; for (let i = 1; i < this.pts.length; i++) { const d = distSeg(p, this.pts[i - 1], this.pts[i]); if (d < m) m = d; } return m; }
+};
+
+/* =============================== STATE =============================== */
+const State = {
+  screen: 'start', paused: false, speed: 1,
+  stations: [], stMap: new Map(), lines: [], buses: [], fx: [], events: [], slots: [],
+  stock: { bus: 0, gandeng: 0, hub: 0, sep: 0 }, mods: { capBonus: 0, dwell: 1, speedMult: 1 },
+  uid: 1, time: 0, dayTime: 0, day: 1, served: 0, score: 0, unlocked: 2, activeSlot: 0, armSlot: null,
+  phase: PHASES[0], nextStationAt: 11, nextEventAt: 20, maxOver: 0, warnT: 0, over: null, crashed: false,
+  reset() {
+    this.screen = 'play'; this.paused = false; this.speed = 1; this.crashed = false;
+    this.time = 0; this.dayTime = 0; this.day = 1; this.served = 0; this.score = 0;
+    this.stations = []; this.stMap = new Map(); this.lines = []; this.buses = []; this.fx = []; this.events = [];
+    this.stock = { bus: 1, gandeng: 0, hub: 1, sep: 2 };
+    this.mods = { capBonus: 0, dwell: 1, speedMult: 1 };
+    this.unlocked = CFG.startLines;
+    this.slots = COLORS.map((c, i) => ({ idx: i, color: c, name: 'K' + (i + 1), type: i === 1 ? 'feeder' : 'main', line: null }));
+    this.activeSlot = 0; this.armSlot = null;
+    this.phase = PHASES[0]; this.nextStationAt = 11; this.nextEventAt = 20; this.maxOver = 0; this.warnT = 0; this.over = null; this.uid = 1;
+    River.init(); if (Renderer.cv) Renderer.initDeco();
+    Graph.reset();
+    Sim.initStations();
+    for (const s of this.stations) s.age = 0.2;
+    if (Renderer.cv) Renderer.resetView();
+    Input.cancel(); UI.dirty();
+  }
+};
+
+/* ========================== GRAPH / ROUTING ========================== */
+const Graph = {
+  adj: new Map(), cache: new Map(), cross: new Map(), keyPaths: new Map(),
+  reset() { this.adj.clear(); this.cache.clear(); this.cross.clear(); this.keyPaths.clear(); },
+  key(a, b) { return a < b ? a + '-' + b : b + '-' + a; },
+  // lintasan oktilinear: lurus - diagonal 45° - lurus
+  basePath(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, adx = Math.abs(dx), ady = Math.abs(dy), sx = Math.sign(dx) || 1, sy = Math.sign(dy) || 1;
+    const P = [{ x: a.x, y: a.y }];
+    if (adx > ady + 1 && ady > 1) { const s = (adx - ady) / 2; P.push({ x: a.x + sx * s, y: a.y }); P.push({ x: a.x + sx * (s + ady), y: a.y + sy * ady }); }
+    else if (ady > adx + 1 && adx > 1) { const s = (ady - adx) / 2; P.push({ x: a.x, y: a.y + sy * s }); P.push({ x: a.x + sx * adx, y: a.y + sy * (s + adx) }); }
+    P.push({ x: b.x, y: b.y }); return P;
+  },
+  keyPath(key) {
+    let kp = this.keyPaths.get(key); if (kp) return kp;
+    const [i, j] = key.split('-').map(Number), lo = State.stMap.get(i), hi = State.stMap.get(j);
+    kp = makePoly(this.basePath(lo, hi)); this.keyPaths.set(key, kp); return kp;
+  },
+  crossing(aId, bId) {
+    const k = this.key(aId, bId); if (this.cross.has(k)) return this.cross.get(k);
+    const pts = this.keyPath(k).pts, rv = River.pts; let hit = null;
+    for (let i = 1; i < pts.length && !hit; i++) for (let j = 1; j < rv.length; j++) { const h = segInt(pts[i - 1], pts[i], rv[j - 1], rv[j]); if (h) { hit = h; break; } }
+    this.cross.set(k, hit); return hit;
+  },
+  rebuild() {
+    this.cache.clear(); this.adj.clear();
+    const usage = new Map();
+    for (const L of State.lines) for (let i = 0; i < L.stations.length - 1; i++) { const k = this.key(L.stations[i], L.stations[i + 1]); if (!usage.has(k)) usage.set(k, []); usage.get(k).push(L.id); }
+    for (const L of State.lines) {
+      L.segs = []; L.poly = [];
+      for (let i = 0; i < L.stations.length - 1; i++) {
+        const a = State.stMap.get(L.stations[i]), b = State.stMap.get(L.stations[i + 1]), k = this.key(a.id, b.id);
+        const arr = usage.get(k).slice().sort((x, y) => x - y), rank = arr.indexOf(L.id), off = (rank - (arr.length - 1) / 2) * CFG.laneGap;
+        const lo = a.id < b.id ? a : b, hi = a.id < b.id ? b : a;
+        const dx = hi.x - lo.x, dy = hi.y - lo.y, ln = Math.hypot(dx, dy) || 1, nx = -dy / ln, ny = dx / ln;
+        let pts = this.basePath(lo, hi).map(p => ({ x: p.x + nx * off, y: p.y + ny * off }));
+        if (a.id > b.id) pts.reverse();
+        const poly = makePoly(pts); poly.a = a.id; poly.b = b.id; poly.key = k;
+        L.segs.push(poly); for (const p of pts) L.poly.push(p);
+        if (!this.adj.has(a.id)) this.adj.set(a.id, []); if (!this.adj.has(b.id)) this.adj.set(b.id, []);
+        this.adj.get(a.id).push({ to: b.id, line: L.id }); this.adj.get(b.id).push({ to: a.id, line: L.id });
+      }
+    }
+  },
+  segBetween(L, a, b) {
+    const i = L.stations.indexOf(a), j = L.stations.indexOf(b);
+    if (i < 0 || j < 0 || Math.abs(i - j) !== 1 || !L.segs) return null;
+    const seg = L.segs[Math.min(i, j)]; return seg ? { seg, fwd: i < j } : null;
+  },
+  // rute tercepat dari halte sid ke halte bertipe destType: {line, next} | null
+  route(sid, destType) {
+    const ck = sid + '|' + destType; if (this.cache.has(ck)) return this.cache.get(ck);
+    const res = this._search(sid, destType); this.cache.set(ck, res); return res;
+  },
+  _search(sid, destType) {
+    const dist = new Map(), open = [{ id: sid, line: -1, cost: 0, first: null }]; dist.set(sid + '|-1', 0);
+    while (open.length) {
+      let bi = 0; for (let i = 1; i < open.length; i++) if (open[i].cost < open[bi].cost) bi = i;
+      const cur = open.splice(bi, 1)[0];
+      if (cur.cost > (dist.has(cur.id + '|' + cur.line) ? dist.get(cur.id + '|' + cur.line) : Infinity)) continue;
+      if (cur.id !== sid) { const st = State.stMap.get(cur.id); if (st && st.type === destType) return cur.first; }
+      const edges = this.adj.get(cur.id) || [];
+      for (const e of edges) {
+        const c = cur.cost + 1 + (cur.line !== -1 && cur.line !== e.line ? 1.3 : 0), k = e.to + '|' + e.line;
+        if (c < (dist.has(k) ? dist.get(k) : Infinity)) { dist.set(k, c); open.push({ id: e.to, line: e.line, cost: c, first: cur.first || { line: e.line, next: e.to } }); }
+      }
+    }
+    return null;
+  },
+  nearestSegment(p, maxD) {
+    let best = null;
+    for (const L of State.lines) L.segs.forEach((sg, i) => { const pts = sg.pts; for (let k = 1; k < pts.length; k++) { const d = distSeg(p, pts[k - 1], pts[k]); if (d < maxD && (!best || d < best.d)) best = { L, i, d }; } });
+    return best;
+  },
+  keyName(key) { const [i, j] = key.split('-').map(Number), a = State.stMap.get(i), b = State.stMap.get(j); return a && b ? a.name + '–' + b.name : key; }
+};
+
+/* ======================= SIMULATION / HEADWAY ======================= */
+const Sim = {
+  cap(st) { return CFG.baseCap + State.mods.capBonus + (st.hub ? CFG.hubCapBonus : 0); },
+  fail(msg) { UI.toast(msg, 'bad'); Audio.error(); return false; },
+  addStation(type, x, y, fixed) {
+    const used = new Set(State.stations.map(s => s.name));
+    let nm = fixed;
+    if (!nm) { const pool = NAMES[type].filter(n => !used.has(n[0])); nm = pool.length ? pick(pool) : [pick(NAMES[type])[0] + ' ' + (State.stations.length + 1), 'X' + State.stations.length]; }
+    const st = { id: State.uid++, type, x, y, name: nm[0], code: nm[1], age: 0, queue: [], hub: false, over: 0, spawnT: rand(1.5, 3.2), peak: 0, spawned: 0 };
+    State.stations.push(st); State.stMap.set(st.id, st); return st;
+  },
+  // area munculnya halte: melebar seiring bertambahnya hari
+  region() { const d = Math.max(0, State.day - 1), hw = Math.min(720 + d * 70, 1150), hh = Math.min(285 + d * 40, 520); return { x0: 800 - hw, x1: 800 + hw, y0: 450 - hh, y1: 450 + hh }; },
+  // 3 halte awal (satu tiap bentuk) di posisi acak, tidak di atas sungai
+  initStations() {
+    const types = ['circle', 'square', 'triangle'];
+    types.forEach((type, k) => {
+      for (let t = 0; t < 400; t++) {
+        const x = rand(330, 1270), y = rand(220, 680);
+        if (River.dist(x, y) < CFG.riverClear) continue;
+        if (State.stations.some(s => Math.hypot(s.x - x, s.y - y) < 170 - t * .25)) continue;
+        this.addStation(type, x, y); return;
+      }
+      this.addStation(type, 450 + k * 300, 450);
+    });
+  },
+  spawnStation() {
+    if (State.stations.length >= CFG.maxStations) return null;
+    const tri = State.stations.filter(s => s.type === 'triangle').length, r = Math.random();
+    let type = r < .5 ? 'circle' : r < .8 ? 'square' : 'triangle'; if (type === 'triangle' && tri >= 5) type = 'circle';
+    for (let t = 0; t < 90; t++) {
+      const R = this.region(), x = rand(R.x0, R.x1), y = rand(R.y0, R.y1);
+      if (River.dist(x, y) < CFG.riverClear) continue;
+      const md = t < 55 ? CFG.minDist : CFG.minDist * .72;
+      if (State.stations.some(s => Math.hypot(s.x - x, s.y - y) < md)) continue;
+      return this.addStation(type, x, y);
+    }
+    return null;
+  },
+  pickDest(st) {
+    const exist = new Set(); for (const s of State.stations) if (s !== st && s.type !== st.type) exist.add(s.type);
+    if (!exist.size) return null;
+    const w = DEST[State.phase.id][st.type]; let tot = 0; const opts = [];
+    for (const t of exist) { const v = (w[t] || .1); opts.push([t, v]); tot += v; }
+    let r = Math.random() * tot; for (const [t, v] of opts) { r -= v; if (r <= 0) return t; }
+    return opts[0][0];
+  },
+  spawnPassenger(st) {
+    const dest = this.pickDest(st); if (!dest) return;
+    st.queue.push({ id: State.uid++, dest, born: State.time, transfers: 0 }); st.spawned++;
+  },
+  needBridge(type, aId, bId) { return type === 'main' && !!Graph.crossing(aId, bId); },
+  dumpPax(p, st) { if (!st) return; if (p.dest === st.type) this.serve(p, st, null); else st.queue.push(p); },
+  serve(p, st, line) {
+    State.served++; State.score += 10; if (line) line.served++;
+    State.fx.push({ k: 'fly', x0: st.x, y0: st.y, x1: st.x, y1: st.y, t: 0, dur: .35, shape: p.dest, shrink: true });
+    State.fx.push({ k: 'ring', x: st.x, y: st.y, r0: 16, r1: 34, t: 0, dur: .4, col: '0,168,112' });
+    Audio.serve(); Chatter.onServe(st);
+  },
+  /* ------- koridor ------- */
+  createLine(slotIdx, aId, bId) {
+    const sl = State.slots[slotIdx];
+    if (!sl || slotIdx >= State.unlocked) return this.fail('Slot koridor belum terbuka.');
+    if (sl.line) return this.fail('Slot ini sudah dipakai.');
+    if (aId === bId) return false;
+    const nb = this.needBridge(sl.type, aId, bId);
+    if (nb && State.stock.sep <= 0) return this.fail('Menyeberangi sungai butuh Separator/Jembatan — stok habis.');
+    if (nb) State.stock.sep--;
+    const L = { id: State.uid++, slot: slotIdx, color: sl.color, name: sl.name, type: sl.type, stations: [aId, bId], bridged: [nb], buses: [], segs: [], poly: [], served: 0, boardings: 0, loadAcc: 0, loadT: 0 };
+    State.lines.push(L); sl.line = L; Graph.rebuild();
+    this.spawnBus(L, { free: true, at: 0 });
+    State.armSlot = null; const nf = State.slots.findIndex((s, i) => i < State.unlocked && !s.line); if (nf >= 0) State.activeSlot = nf; else State.activeSlot = slotIdx;
+    Audio.connect(); UI.dirty(); Chatter.on('line', L); return true;
+  },
+  extendLine(L, atHead, sid) {
+    if (L.stations.includes(sid)) return this.fail('Halte itu sudah ada di koridor ini.');
+    const end = atHead ? L.stations[0] : L.stations[L.stations.length - 1];
+    const nb = this.needBridge(L.type, end, sid);
+    if (nb && State.stock.sep <= 0) return this.fail('Menyeberangi sungai butuh Separator/Jembatan — stok habis.');
+    if (nb) State.stock.sep--;
+    if (atHead) { L.stations.unshift(sid); L.bridged.unshift(nb); } else { L.stations.push(sid); L.bridged.push(nb); }
+    Graph.rebuild(); this.fixBuses(L); Audio.connect(); UI.dirty(); return true;
+  },
+  trimEnd(L, atHead) {
+    if (L.stations.length <= 2) return this.deleteLine(L);
+    if (atHead) { L.stations.shift(); if (L.bridged.shift()) State.stock.sep++; }
+    else { L.stations.pop(); if (L.bridged.pop()) State.stock.sep++; }
+    Graph.rebuild(); this.fixBuses(L); Audio.tap(); UI.dirty();
+  },
+  removeSegment(L, i) {
+    const n = L.stations.length; if (n <= 2) return this.deleteLine(L);
+    if (i < (n - 1) / 2) { for (let k = 0; k <= i; k++) if (L.bridged[k]) State.stock.sep++; L.stations.splice(0, i + 1); L.bridged.splice(0, i + 1); }
+    else { for (let k = i; k < n - 1; k++) if (L.bridged[k]) State.stock.sep++; L.stations.splice(i + 1); L.bridged.splice(i); }
+    Graph.rebuild(); this.fixBuses(L); Audio.tap(); UI.dirty();
+  },
+  deleteLine(L) {
+    for (const b of L.buses) {
+      const st = State.stMap.get(b.a) || State.stMap.get(L.stations[0]);
+      for (const p of b.pax) this.dumpPax(p, st);
+      if (!b.free) { if (b.gandeng) State.stock.gandeng++; else State.stock.bus++; }
+    }
+    State.stock.sep += L.bridged.filter(Boolean).length;
+    State.buses = State.buses.filter(b => b.line !== L); State.lines = State.lines.filter(l => l !== L);
+    State.slots[L.slot].line = null; Graph.rebuild(); Audio.tap(); UI.dirty();
+  },
+  toggleType(i) {
+    const sl = State.slots[i], L = sl.line, nt = sl.type === 'main' ? 'feeder' : 'main';
+    if (!L) { sl.type = nt; UI.dirty(); return; }
+    if (nt === 'main') {
+      const need = []; for (let k = 0; k < L.stations.length - 1; k++) if (Graph.crossing(L.stations[k], L.stations[k + 1])) need.push(k);
+      if (need.length > State.stock.sep) return this.fail(`Butuh ${need.length} Separator/Jembatan (stok ${State.stock.sep}).`);
+      State.stock.sep -= need.length; L.bridged = L.bridged.map((_, k) => need.includes(k));
+    } else { State.stock.sep += L.bridged.filter(Boolean).length; L.bridged = L.bridged.map(() => false); }
+    sl.type = nt; L.type = nt; for (const b of L.buses) b.cap = capFor(nt, b.gandeng);
+    Audio.tap(); UI.dirty();
+  },
+  installHub(st) {
+    if (st.hub) return this.fail(st.name + ' sudah menjadi Hub.');
+    if (State.stock.hub <= 0) return this.fail('Stok Hub habis.');
+    State.stock.hub--; st.hub = true;
+    State.fx.push({ k: 'ring', x: st.x, y: st.y, r0: 20, r1: 60, t: 0, dur: .7, col: '30,107,255' });
+    Audio.connect(); UI.dirty(); UI.toast(`${st.name} kini Hub Transit`, 'info'); Chatter.on('hub', st); return true;
+  },
+  /* ------- bus ------- */
+  spawnBus(L, o = {}) {
+    const n = L.stations.length, idx = o.at != null ? o.at : Math.floor(n / 2), sid = L.stations[clamp(idx, 0, n - 1)], st = State.stMap.get(sid);
+    const b = { id: State.uid++, line: L, a: sid, b: null, d: 0, dir: idx >= n - 1 ? -1 : 1, state: 'dwell', dw: null, pax: [], gandeng: !!o.gandeng, free: !!o.free, cap: capFor(L.type, !!o.gandeng), cd: 0, x: st.x, y: st.y, ang: 0 };
+    State.buses.push(b); L.buses.push(b); this.startDwell(b); return b;
+  },
+  addBus(L, gandeng) {
+    const key = gandeng ? 'gandeng' : 'bus';
+    if (State.stock[key] <= 0) return this.fail(gandeng ? 'Stok Bus Gandeng habis — ambil lewat upgrade.' : 'Stok bus habis — ambil lewat upgrade.');
+    if (L.buses.length >= CFG.maxBusPerLine) return this.fail('Maksimum ' + CFG.maxBusPerLine + ' bus per koridor.');
+    State.stock[key]--; this.spawnBus(L, { gandeng }); Audio.connect(); UI.dirty(); return true;
+  },
+  planNext(b) {
+    const L = b.line, n = L.stations.length, i = L.stations.indexOf(b.a);
+    if (i < 0 || n < 2) return false;
+    if (i === n - 1) b.dir = -1; else if (i === 0) b.dir = 1; else if (b.dir !== 1 && b.dir !== -1) b.dir = 1;
+    b.b = L.stations[i + b.dir]; return true;
+  },
+  startDwell(b) {
+    if (!this.planNext(b)) { this.fixBus(b, true); return; }
+    b.state = 'dwell'; b.d = 0; b.dw = { t: 0, acc: 0, minT: .5 };
+  },
+  fixBuses(L) { for (const b of L.buses.slice()) this.fixBus(b); },
+  fixBus(b, force) {
+    const L = b.line, ia = L.stations.indexOf(b.a);
+    if (!force) {
+      if (b.state === 'moving') { const ib = L.stations.indexOf(b.b); if (ia >= 0 && ib >= 0 && Math.abs(ia - ib) === 1) { const g = Graph.segBetween(L, b.a, b.b); if (g) { b.d = Math.min(b.d, g.seg.len); return; } } }
+      else if (ia >= 0) { if (this.planNext(b)) return; }
+    }
+    let best = L.stations[0], bd = 1e9;
+    for (const sid of L.stations) { const s = State.stMap.get(sid), d = Math.hypot(s.x - b.x, s.y - b.y); if (d < bd) { bd = d; best = sid; } }
+    b.a = best; const i = L.stations.indexOf(best); b.dir = i >= L.stations.length - 1 ? -1 : 1; b.b = L.stations[i + b.dir];
+    b.state = 'dwell'; b.d = 0; b.dw = { t: 0, acc: 0, minT: .5 };
+  },
+  busPose(b) {
+    const g = Graph.segBetween(b.line, b.a, b.b);
+    if (!g) { const st = State.stMap.get(b.a); return st ? { x: st.x, y: st.y, ang: b.ang } : { x: b.x, y: b.y, ang: b.ang }; }
+    const d = g.fwd ? b.d : g.seg.len - b.d, p = polyAt(g.seg, d);
+    return { x: p.x, y: p.y, ang: g.fwd ? p.ang : p.ang + Math.PI };
+  },
+  speedFactor(b) {
+    const L = b.line, g = Graph.segBetween(L, b.a, b.b); let f = 1;
+    if (g) f *= Events.segMult(g.seg.key, L.type);
+    if (L.type === 'feeder' && State.phase.rush) f *= .7;
+    return f;
+  },
+  updateBus(b, dt) {
+    if (b.cd > 0) b.cd = Math.max(0, b.cd - dt);
+    const L = b.line;
+    if (b.state === 'dwell') this.dwellStep(b, dt);
+    else {
+      const g = Graph.segBetween(L, b.a, b.b);
+      if (!g) this.fixBus(b, true);
+      else {
+        b.d += CFG.speed[L.type] * State.mods.speedMult * this.speedFactor(b) * dt;
+        L.loadAcc += (b.pax.length / b.cap) * dt; L.loadT += dt;
+        if (b.d >= g.seg.len) { b.a = b.b; b.d = 0; this.startDwell(b); }
+      }
+    }
+    const p = this.busPose(b); b.x = p.x; b.y = p.y; b.ang = p.ang;
+  },
+  dwellStep(b, dt) {
+    const dw = b.dw, st = State.stMap.get(b.a);
+    if (!dw || !st) { this.fixBus(b, true); return; }
+    dw.t += dt; dw.acc += dt;
+    const actT = (st.hub ? CFG.actTHub : CFG.actT) * State.mods.dwell; let idle = false;
+    while (dw.acc >= actT) { dw.acc -= actT; if (!this.alightOne(b, st) && !this.boardOne(b, st)) { idle = true; dw.acc = 0; break; } }
+    if (idle && dw.t >= dw.minT) {
+      if (!this.planNext(b)) { this.fixBus(b, true); return; }
+      b.state = 'moving'; b.d = 0; b.dw = null;
+    }
+  },
+  alightOne(b, st) {
+    const L = b.line, n = L.stations.length, idx = L.stations.indexOf(b.a), term = idx === 0 || idx === n - 1;
+    for (let i = 0; i < b.pax.length; i++) {
+      const p = b.pax[i];
+      if (p.dest === st.type) { b.pax.splice(i, 1); this.serve(p, st, L); return true; }
+      const r = Graph.route(st.id, p.dest);
+      if (r && r.line === L.id && r.next === b.b) continue;
+      if (r || term) {
+        b.pax.splice(i, 1); p.transfers++; st.queue.push(p);
+        State.fx.push({ k: 'fly', x0: b.x, y0: b.y, x1: st.x, y1: st.y, t: 0, dur: .3, shape: p.dest }); Audio.alight(); return true;
+      }
+    }
+    return false;
+  },
+  boardOne(b, st) {
+    if (b.pax.length >= b.cap) return false;
+    const L = b.line;
+    for (let i = 0; i < st.queue.length; i++) {
+      const p = st.queue[i], r = Graph.route(st.id, p.dest);
+      if (r && r.line === L.id && r.next === b.b) {
+        st.queue.splice(i, 1); b.pax.push(p); L.boardings++;
+        State.fx.push({ k: 'fly', x0: st.x, y0: st.y, x1: b.x, y1: b.y, t: 0, dur: .28, shape: p.dest }); Audio.board(); return true;
+      }
+    }
+    return false;
+  },
+  /* short-turn (klik) dan pindah bus (seret): gratis, kapan saja, tanpa cooldown */
+  shortTurn(b) {
+    if (b.state === 'moving') {
+      const g = Graph.segBetween(b.line, b.a, b.b); if (!g) return;
+      const t = b.a; b.a = b.b; b.b = t; b.d = Math.max(0, g.seg.len - b.d); b.dir = -b.dir;
+    } else { b.dir = -b.dir; this.planNext(b); }
+    State.fx.push({ k: 'ring', x: b.x, y: b.y, r0: 8, r1: 26, t: 0, dur: .4, col: '27,36,48' }); Audio.tap();
+  },
+  repositionBus(b, st) {
+    const L = b.line;
+    if (L.stations.includes(st.id)) {
+      if (st.id === b.a && b.state === 'dwell') return;
+      b.a = st.id; this.startDwell(b);
+    } else {
+      const to = State.lines.find(l => l.stations.includes(st.id)); if (!to) return;
+      if (to.buses.length >= CFG.maxBusPerLine) return this.fail('Koridor ' + to.name + ' sudah penuh (maks. ' + CFG.maxBusPerLine + ' bus).');
+      for (const p of b.pax) this.dumpPax(p, st);
+      b.pax = []; L.buses = L.buses.filter(x => x !== b); to.buses.push(b); b.line = to; b.cap = capFor(to.type, b.gandeng);
+      b.a = st.id; this.startDwell(b); UI.toast(`Bus dipindah ke koridor ${to.name}`, 'info'); UI.dirty();
+    }
+    const p = this.busPose(b); b.x = p.x; b.y = p.y; b.ang = p.ang;
+    State.fx.push({ k: 'ring', x: st.x, y: st.y, r0: 10, r1: 40, t: 0, dur: .5, col: '27,36,48' }); Audio.connect(); Chatter.on('move', st);
+  },
+  /* ------- loop utama ------- */
+  update(dt) {
+    const S = State; if (S.screen !== 'play') return;
+    S.time += dt; S.dayTime += dt;
+    const ph = phaseAt(S.dayTime / CFG.dayLen);
+    if (ph.id !== S.phase.id) { S.phase = ph; Chatter.on('phase', ph); UI.toast(`${ph.name} — ${ph.note}`, 'info'); Audio.tone(660, .12, { gain: .04 }); }
+    S.nextStationAt -= dt;
+    if (S.nextStationAt <= 0) { const st = this.spawnStation(); if (st) { UI.toast('Halte baru: ' + st.name, 'info'); Audio.tap(); } S.nextStationAt = Math.max(9, 19 - S.day * .9) * rand(.8, 1.25); }
+    const diff = Math.min(3, 1 + .09 * (S.day - 1)), rates = RATE[ph.id]; let maxOver = 0;
+    for (const st of S.stations) {
+      st.age += dt;
+      if (st.age > 1.2) { st.spawnT -= dt; if (st.spawnT <= 0) { this.spawnPassenger(st); st.spawnT = CFG.spawnBase / (rates[st.type] * diff) * rand(.75, 1.3); } }
+      const q = st.queue.length, cap = this.cap(st); if (q > st.peak) st.peak = q;
+      if (q > cap) st.over += dt / (CFG.overflowTime * (st.hub ? 2 : 1)) * (1 + .06 * (q - cap - 1));
+      else st.over = Math.max(0, st.over - dt / 9);
+      if (st.over > maxOver) maxOver = st.over;
+      if (st.over >= 1) { this.gameOver(st); return; }
+    }
+    S.maxOver = maxOver;
+    if (maxOver > .5) { S.warnT -= dt; if (S.warnT <= 0) { Audio.warn(maxOver); S.warnT = lerp(.9, .25, clamp((maxOver - .5) / .5, 0, 1)); } } else S.warnT = 0;
+    for (const b of S.buses) this.updateBus(b, dt);
+    Events.update(dt); Chatter.update(dt);
+    for (const f of S.fx) f.t += dt; S.fx = S.fx.filter(f => f.t < f.dur);
+    if (S.dayTime >= CFG.dayLen) this.endDay();
+  },
+  endDay() {
+    const S = State; S.score += 100 * S.day; S.dayTime = 0; S.day++;
+    Audio.chime(); Chatter.on('day', S.day - 1); Input.cancel(); Events.openUpgrade();
+  },
+  gameOver(st) {
+    const S = State, cap = this.cap(st), q = st.queue.length, by = {};
+    for (const p of st.queue) by[p.dest] = (by[p.dest] || 0) + 1;
+    const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0], lines = S.lines.filter(L => L.stations.includes(st.id));
+    let why;
+    if (!lines.length) why = 'Halte ini tidak terhubung ke koridor mana pun.';
+    else {
+      const noRoute = st.queue.filter(p => !Graph.route(st.id, p.dest)).length;
+      if (noRoute > q / 2) why = `Belum ada rute dari sini menuju halte ${top ? SHAPE[top[0]].name : 'tujuan'}.`;
+      else {
+        const avg = lines.reduce((s, L) => s + (L.loadT ? L.loadAcc / L.loadT : 0), 0) / lines.length;
+        why = avg > .75 ? `Koridor ${lines.map(l => l.name).join(', ')} penuh sesak — tambah bus/gandeng atau buka koridor baru.` : 'Headway terlalu jarang atau bus menumpuk (bunching) — gunakan short-turn dan reposisi.';
+      }
+    }
+    const cause = `Halte ${st.name} kelebihan ${q} penumpang (kapasitas ${cap})${top ? ', mayoritas menuju halte ' + SHAPE[top[0]].name + ' ' + SHAPE[top[0]].glyph : ''}. ${why}`;
+    const bs = S.stations.slice().sort((a, b) => b.peak - a.peak)[0];
+    const bl = S.lines.slice().sort((a, b) => (b.loadT ? b.loadAcc / b.loadT : 0) - (a.loadT ? a.loadAcc / a.loadT : 0))[0];
+    let best = Store.best(); const isNew = S.score > best.score;
+    if (isNew) { best = { score: S.score, served: S.served, day: S.day, time: Math.floor(S.time) }; Store.setBest(best); }
+    S.over = { cause, st, bs, bl, isNew, best }; S.screen = 'over'; Input.cancel();
+    Audio.over(); UI.showOver(S.over);
+  }
+};
+
+/* ========================= EVENTS / UPGRADES ========================= */
+const Events = {
+  KINDS: {
+    macet: { label: 'Kepadatan lalu lintas', mult: .5, dur: [18, 26], col: '#f08a00' },
+    genangan: { label: 'Genangan banjir', mult: .3, dur: [14, 20], col: '#e03a3a' }
+  },
+  segMult(key, type) {
+    let m = 1; for (const e of State.events) if (e.key === key) m = Math.min(m, type === 'main' ? 1 - (1 - e.mult) * .55 : e.mult); return m;
+  },
+  update(dt) {
+    const S = State;
+    for (const e of S.events) e.t += dt; S.events = S.events.filter(e => e.t < e.dur);
+    if (S.day >= 2) { S.nextEventAt -= dt; if (S.nextEventAt <= 0) { this.spawn(); S.nextEventAt = rand(16, 30) / (1 + .04 * S.day); } }
+  },
+  spawn(kindForce) {
+    const S = State, r = Math.random();
+    const keys = [...new Set(S.lines.flatMap(L => L.segs.map(s => s.key)))].filter(k => !S.events.some(e => e.key === k));
+    if (kindForce === 'surge' || (r < .2 && S.day >= 3 && S.stations.length)) {
+      const st = pick(S.stations), n = Math.min(3 + Math.floor(S.day / 2), 6);
+      for (let i = 0; i < n; i++) Sim.spawnPassenger(st);
+      S.fx.push({ k: 'ring', x: st.x, y: st.y, r0: 20, r1: 80, t: 0, dur: .9, col: '240,138,0' });
+      UI.toast(`Acara besar di ${st.name}: lonjakan penumpang!`, 'warn'); Audio.event(); Chatter.on('surge', st); return;
+    }
+    if (!keys.length) return;
+    const key = pick(keys), kind = Math.random() < .6 ? 'macet' : 'genangan', K = this.KINDS[kind];
+    S.events.push({ kind, key, t: 0, dur: rand(K.dur[0], K.dur[1]), mult: K.mult });
+    UI.toast(`${K.label} di ruas ${Graph.keyName(key)} — bus melambat`, 'warn'); Audio.event(); Chatter.on(kind, key);
+  },
+  UPGRADES: [
+    { id: 'line', icon: '＋', title: 'Koridor Baru', ok: () => State.unlocked < CFG.maxLines, desc: () => `Buka slot koridor K${State.unlocked + 1} (maks. ${CFG.maxLines}). Setiap koridor baru mendapat 1 bus gratis.`, apply() { State.unlocked++; State.activeSlot = State.unlocked - 1; } },
+    { id: 'gandeng', icon: '▭▭', title: 'Bus Gandeng', ok: () => true, desc: () => '+1 Bus Gandeng (kapasitas 2×) ke stok. Tambahkan lewat tombol "+ Gandeng" pada koridor.', apply() { State.stock.gandeng++; } },
+    { id: 'hub', icon: '◎', title: 'Upgrade Hub Transit', ok: () => true, desc: () => '+1 Hub: timer overflow 2× lebih lambat, kapasitas tunggu +5, transfer lebih cepat.', apply() { State.stock.hub++; } },
+    { id: 'sep', icon: '⫴', title: 'Lajur Steril', ok: () => true, desc: () => '+2 Separator/Jembatan untuk koridor utama melintasi sungai.', apply() { State.stock.sep += 2; } },
+    { id: 'spare', icon: '▭', title: 'Unit Cadangan', ok: () => true, desc: () => '+1 bus reguler cadangan ke stok.', apply() { State.stock.bus++; } },
+    { id: 'widen', icon: '⇔', title: 'Pelebaran Halte', ok: () => State.mods.capBonus < 6, desc: () => '+2 kapasitas tunggu di semua halte.', apply() { State.mods.capBonus += 2; } },
+    { id: 'doors', icon: '⇥', title: 'Pintu Lebar', ok: () => State.mods.dwell > .4, desc: () => 'Penumpang naik dan turun 30% lebih cepat di semua halte.', apply() { State.mods.dwell *= .7; } },
+    { id: 'engine', icon: '»', title: 'Armada Prima', ok: () => State.mods.speedMult < 1.4, desc: () => 'Semua bus melaju 12% lebih cepat.', apply() { State.mods.speedMult *= 1.12; } }
+  ],
+  openUpgrade() {
+    const pool = this.UPGRADES.filter(u => u.ok()); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    let cards = pool.slice(0, 3);
+    const lineCard = pool.find(u => u.id === 'line'); if (lineCard && !cards.includes(lineCard) && Math.random() < .5) cards[0] = lineCard;
+    State.screen = 'upgrade'; State.upCards = cards; UI.showUpgrade(cards);
+  },
+  pick(i) {
+    if (State.screen !== 'upgrade') return; const u = State.upCards[i]; if (!u) return;
+    u.apply(); State.screen = 'play'; UI.hideUpgrade(); UI.dirty(); Audio.connect(); UI.toast('Upgrade: ' + u.title, 'info'); Chatter.on('upgrade', u.id);
+  }
+};
+
+/* ============================== STORAGE ============================== */
+const Store = {
+  best() { try { const v = JSON.parse(localStorage.getItem('kj_best') || 'null'); if (v && typeof v.score === 'number') return v; } catch (e) { } return { score: 0, served: 0, day: 1, time: 0 }; },
+  setBest(v) { try { localStorage.setItem('kj_best', JSON.stringify(v)); } catch (e) { } },
+  clearBest() { try { localStorage.removeItem('kj_best'); } catch (e) { } },
+  getChat() { try { return localStorage.getItem('kj_chat') !== '0'; } catch (e) { return true; } },
+  setChat(v) { try { localStorage.setItem('kj_chat', v ? '1' : '0'); } catch (e) { } },
+  getMute() { try { return localStorage.getItem('kj_mute') === '1'; } catch (e) { return false; } },
+  setMute(m) { try { localStorage.setItem('kj_mute', m ? '1' : '0'); } catch (e) { } }
+};
+
+/* =============================== AUDIO =============================== */
+const Audio = {
+  ctx: null, master: null, muted: false, last: {},
+  init() {
+    if (this.ctx) return;
+    try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : .5; this.master.connect(this.ctx.destination); } catch (e) { this.ctx = null; }
+  },
+  resume() { this.init(); if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => { }); },
+  setMuted(m) { this.muted = m; Store.setMute(m); if (this.master) this.master.gain.setTargetAtTime(m ? 0 : .5, this.ctx.currentTime, .02); },
+  throttle(k, ms) { const n = performance.now(); if (n - (this.last[k] || 0) < ms) return false; this.last[k] = n; return true; },
+  tone(f, dur, o = {}) {
+    if (!this.ctx || this.muted) return;
+    const { type = 'sine', gain = .08, slide = 0, delay = 0 } = o, t = this.ctx.currentTime + delay;
+    const os = this.ctx.createOscillator(), g = this.ctx.createGain();
+    os.type = type; os.frequency.setValueAtTime(f, t); if (slide) os.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    os.connect(g); g.connect(this.master); os.start(t); os.stop(t + dur + .03);
+  },
+  tap() { if (this.throttle('tap', 40)) this.tone(520, .07, { gain: .06, slide: 260 }); },
+  board() { if (this.throttle('board', 55)) this.tone(660 + Math.random() * 80, .05, { type: 'triangle', gain: .035 }); },
+  alight() { if (this.throttle('alight', 55)) this.tone(440 + Math.random() * 60, .06, { type: 'triangle', gain: .03, slide: -80 }); },
+  serve() { if (this.throttle('serve', 70)) this.tone(880, .09, { gain: .04, slide: 300 }); },
+  pop() { if (this.throttle('pop', 350)) this.tone(740, .06, { type: 'triangle', gain: .025, slide: 160 }); },
+  connect() { this.tone(523, .09, { gain: .06 }); this.tone(784, .12, { gain: .06, delay: .07 }); },
+  error() { if (this.throttle('err', 120)) this.tone(180, .14, { type: 'sawtooth', gain: .04, slide: -40 }); },
+  warn(l) { this.tone(880, .09, { type: 'square', gain: .02 + l * .035 }); this.tone(660, .09, { type: 'square', gain: .02 + l * .035, delay: .1 }); },
+  event() { this.tone(300, .16, { type: 'square', gain: .03 }); this.tone(300, .16, { type: 'square', gain: .03, delay: .22 }); },
+  chime() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, .55, { gain: .07, delay: i * .09 })); },
+  over() { [392, 330, 262, 196].forEach((f, i) => this.tone(f, .42, { type: 'triangle', gain: .07, delay: i * .16 })); }
+};
+
+/* ============================== RENDERER ============================== */
+const Renderer = {
+  cv: null, c: null, dpr: 1, scale: 1, ox: 0, oy: 0, cw: 800, ch: 450, deco: null, cam: { x: 0, y: 0, z: 1 },
+  init() { this.cv = $('cv'); this.c = this.cv.getContext('2d'); this.initDeco(); this.resize(); this.resetView(); },
+  k() { return this.scale * this.cam.z; },
+  centerOn(wx, wy) { const k = this.scale, uc = (this.cw / 2 - this.ox) / k, vc = (this.ch / 2 - this.oy) / k, z = this.cam.z; this.cam.x = uc - z * wx; this.cam.y = vc - z * wy; this.clampCam(); },
+  // pusatkan peta (dunia 800,450 di tengah layar)
+  resetView() { const k = this.scale, uc = (this.cw / 2 - this.ox) / k, vc = (this.ch / 2 - this.oy) / k; this.cam.z = 1; this.cam.x = uc - 800; this.cam.y = vc - 450; this.clampCam(); },
+  clampCam() {
+    const k = this.scale, z = this.cam.z, u0 = -this.ox / k, u1 = (this.cw - this.ox) / k, v0 = -this.oy / k, v1 = (this.ch - this.oy) / k;
+    const fit = (lo, hi, v) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi);
+    this.cam.x = fit(u1 - z * WB.x1, u0 - z * WB.x0, this.cam.x); this.cam.y = fit(v1 - z * WB.y1, v0 - z * WB.y0, this.cam.y);
+  },
+  zoomAt(px, py, f) {
+    const k = this.scale, u = (px - this.ox) / k, v = (py - this.oy) / k, z = this.cam.z, wx = (u - this.cam.x) / z, wy = (v - this.cam.y) / z, nz = clamp(z * f, .45, 2.4);
+    this.cam.z = nz; this.cam.x = u - nz * wx; this.cam.y = v - nz * wy; this.clampCam();
+  },
+  // penunjuk panah di tepi layar untuk halte yang hampir overflow di luar layar
+  drawOffscreen(c, t) {
+    if (State.screen !== 'play') return;
+    const k = this.scale, z = this.cam.z, cx = this.cw / 2, cy = this.ch / 2, m = 34;
+    for (const st of State.stations) {
+      if (st.over < .12) continue;
+      const sx = this.ox + k * (this.cam.x + z * st.x), sy = this.oy + k * (this.cam.y + z * st.y);
+      if (sx > -10 && sx < this.cw + 10 && sy > -10 && sy < this.ch + 10) continue;
+      const dx = sx - cx, dy = sy - cy, f = Math.min((cx - m) / (Math.abs(dx) || 1e-6), (cy - m) / (Math.abs(dy) || 1e-6)), px = cx + dx * f, py = cy + dy * f, ang = Math.atan2(dy, dx);
+      const pulse = st.over > .6 ? .6 + .4 * Math.sin(t * 11) : 1;
+      c.save(); c.translate(px, py); c.lineCap = 'round';
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 16, 0, TAU); c.fill();
+      c.lineWidth = 4; c.strokeStyle = 'rgba(224,58,58,.2)'; c.beginPath(); c.arc(0, 0, 16, 0, TAU); c.stroke();
+      c.strokeStyle = `rgba(224,58,58,${pulse})`; c.beginPath(); c.arc(0, 0, 16, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, st.over)); c.stroke();
+      pathShape(c, st.type, 0, 0, 6); c.fillStyle = INK; c.fill();
+      c.rotate(ang); c.fillStyle = `rgba(224,58,58,${pulse})`; c.beginPath(); c.moveTo(27, 0); c.lineTo(20, -6); c.lineTo(20, 6); c.closePath(); c.fill();
+      c.restore();
+    }
+  },
+  resize() {
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    this.cw = Math.max(1, window.innerWidth); this.ch = Math.max(1, window.innerHeight);
+    this.cv.width = Math.round(this.cw * this.dpr); this.cv.height = Math.round(this.ch * this.dpr);
+    this.scale = Math.min(this.cw / W, this.ch / H); this.ox = (this.cw - W * this.scale) / 2; this.oy = (this.ch - H * this.scale) / 2;
+    this.clampCam();
+  },
+  initDeco() {
+    const r = mulberry((Math.random() * 1e9) | 0), R = (a, b) => a + r() * (b - a); this.deco = { blocks: [], parks: [], roads: [] };
+    for (let i = 0; i < 420; i++) { const w = R(46, 130), h = R(40, 110), x = R(-900, W + 900), y = R(-600, H + 600); if (River.dist(x + w / 2, y + h / 2) < 64) continue; this.deco.blocks.push({ x, y, w, h }); }
+    for (let i = 0; i < 30; i++) { const x = R(-800, W + 800), y = R(-500, H + 500); if (River.dist(x, y) < 90) continue; this.deco.parks.push({ x, y, rx: R(40, 90), ry: R(30, 60) }); }
+    for (let x = -900; x < W + 900; x += R(150, 210)) this.deco.roads.push({ v: true, p: x });
+    for (let y = -600; y < H + 600; y += R(130, 180)) this.deco.roads.push({ v: false, p: y });
+  },
+  frame(t) {
+    const c = this.c, d = this.dpr;
+    c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = '#f4f2ec'; c.fillRect(0, 0, this.cw, this.ch);
+    c.setTransform(d * this.scale, 0, 0, d * this.scale, d * this.ox, d * this.oy);
+    c.translate(this.cam.x, this.cam.y); c.scale(this.cam.z, this.cam.z);
+    this.drawDeco(c); this.drawRiver(c, t);
+    this.drawEvents(c, t); this.drawBridges(c); this.drawLines(c); this.drawPreview(c, t);
+    this.drawStations(c, t); this.drawBuses(c, t); this.drawFx(c); this.drawLabels(c);
+    c.setTransform(d, 0, 0, d, 0, 0); this.drawOffscreen(c, t);
+  },
+  drawDeco(c) {
+    const D = this.deco; c.lineCap = 'butt';
+    c.strokeStyle = '#ebe7de'; c.lineWidth = 9;
+    for (const r of D.roads) { c.beginPath(); if (r.v) { c.moveTo(r.p, -900); c.lineTo(r.p, H + 900); } else { c.moveTo(-1000, r.p); c.lineTo(W + 1000, r.p); } c.stroke(); }
+    c.fillStyle = '#eeebe3'; for (const b of D.blocks) { rrect(c, b.x, b.y, b.w, b.h, 6); c.fill(); }
+    c.fillStyle = '#e1ecd6'; for (const p of D.parks) { c.beginPath(); c.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, TAU); c.fill(); }
+  },
+  drawRiver(c, t) {
+    const pts = River.pts; c.lineJoin = 'round'; c.lineCap = 'round'; c.setLineDash([]);
+    const path = () => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); };
+    c.strokeStyle = '#c3dff1'; c.lineWidth = 48; path(); c.stroke();
+    c.strokeStyle = '#d6ebf8'; c.lineWidth = 38; path(); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2; c.setLineDash([14, 26]); c.lineDashOffset = -t * 14; path(); c.stroke(); c.setLineDash([]);
+    const i = 37, a = pts[i], b = pts[i + 1]; c.save(); c.translate(a.x, a.y); c.rotate(Math.atan2(b.y - a.y, b.x - a.x)); c.fillStyle = 'rgba(80,130,170,.7)'; c.font = 'italic 600 12px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('Kali Ciliwung', 0, 4); c.restore();
+  },
+  drawEvents(c, t) {
+    for (const e of State.events) {
+      const K = Events.KINDS[e.kind], kp = Graph.keyPath(e.key), fade = clamp(Math.min(e.t / .5, (e.dur - e.t) / 1.5), 0, 1);
+      c.save(); c.globalAlpha = fade; c.lineJoin = 'round'; c.lineCap = 'round';
+      c.strokeStyle = e.kind === 'macet' ? 'rgba(240,138,0,.28)' : 'rgba(224,58,58,.28)'; c.lineWidth = 34;
+      c.beginPath(); kp.pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke();
+      c.strokeStyle = K.col; c.lineWidth = 3; c.setLineDash([9, 9]); c.lineDashOffset = -t * 24; c.stroke(); c.setLineDash([]);
+      const m = polyAt(kp, kp.len / 2); c.translate(m.x, m.y - 2);
+      c.fillStyle = K.col; c.beginPath(); c.moveTo(0, -13); c.lineTo(12, 9); c.lineTo(-12, 9); c.closePath(); c.fill();
+      c.fillStyle = '#fff'; c.font = '800 13px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('!', 0, 7);
+      c.strokeStyle = K.col; c.lineWidth = 3; c.beginPath(); c.arc(0, -1, 19, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - e.t / e.dur)); c.stroke();
+      c.restore();
+    }
+  },
+  drawBridges(c) {
+    const seen = new Set();
+    for (const L of State.lines) L.bridged.forEach((bd, i) => {
+      if (!bd) return; const key = Graph.key(L.stations[i], L.stations[i + 1]); if (seen.has(key)) return; seen.add(key);
+      const h = Graph.crossing(L.stations[i], L.stations[i + 1]); if (!h) return;
+      c.save(); c.translate(h.x, h.y); c.rotate(h.ang); c.fillStyle = '#fff'; c.strokeStyle = '#9db0bf'; c.lineWidth = 2; rrect(c, -28, -20, 56, 40, 8); c.fill(); c.stroke(); c.restore();
+    });
+  },
+  drawLines(c) {
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    for (const L of State.lines) {
+      c.strokeStyle = L.color; c.lineWidth = L.type === 'main' ? 9 : 6; c.setLineDash(L.type === 'main' ? [] : [11, 8]);
+      c.beginPath(); L.poly.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke();
+    }
+    c.setLineDash([]);
+  },
+  drawPreview(c, t) {
+    const d = Input.drag; if (!d || (d.kind !== 'new' && d.kind !== 'extend')) {
+      if (d && d.kind === 'bus') {
+        const b = d.bus; if (d.moved) { const to = d.cand; c.save(); c.setLineDash([6, 6]); c.strokeStyle = 'rgba(27,36,48,.5)'; c.lineWidth = 3; c.beginPath(); c.moveTo(b.x, b.y); c.lineTo(to ? to.x : Input.ptr.x, to ? to.y : Input.ptr.y); c.stroke(); if (to) { c.setLineDash([]); c.lineWidth = 3; c.strokeStyle = (b.line.stations.includes(to.id) ? b.line : (State.lines.find(l => l.stations.includes(to.id)) || b.line)).color; c.beginPath(); c.arc(to.x, to.y, 30, 0, TAU); c.stroke(); } c.restore(); }
+      }
+      return;
+    }
+    const to = d.to, target = to || Input.ptr, col = d.kind === 'new' ? State.slots[d.slot].color : d.line.color, type = d.kind === 'new' ? State.slots[d.slot].type : d.line.type;
+    const pts = Graph.basePath(d.from, target);
+    c.save(); c.lineJoin = 'round'; c.lineCap = 'round'; c.globalAlpha = .65; c.strokeStyle = d.valid ? col : '#e03a3a'; c.lineWidth = type === 'main' ? 9 : 6; c.setLineDash(type === 'main' ? [] : [11, 8]);
+    c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke(); c.restore();
+    if (to) { c.save(); c.strokeStyle = d.valid ? col : '#e03a3a'; c.lineWidth = 3; c.beginPath(); c.arc(to.x, to.y, 30, 0, TAU); c.stroke(); c.restore(); }
+  },
+  drawStations(c, t) {
+    for (const st of State.stations) {
+      const a = clamp(st.age / .6, 0, 1), sc = a < 1 ? easeOutBack(a) : 1, cap = Sim.cap(st), R0 = st.hub ? 36 : 30;
+      if (st.over > .001) {
+        c.lineWidth = 5; c.lineCap = 'round'; c.strokeStyle = 'rgba(224,58,58,.16)'; c.beginPath(); c.arc(st.x, st.y, R0, 0, TAU); c.stroke();
+        const pulse = st.over > .6 ? .65 + .35 * Math.sin(t * 11) : 1;
+        c.strokeStyle = `rgba(224,58,58,${pulse})`; c.beginPath(); c.arc(st.x, st.y, R0, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, st.over)); c.stroke();
+      }
+      c.save(); c.translate(st.x, st.y); c.scale(sc, sc);
+      if (st.hub) { c.beginPath(); c.arc(0, 0, 25, 0, TAU); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); }
+      pathShape(c, st.type, 0, 0, st.hub ? 12 : 14); c.fillStyle = '#fff'; c.fill(); c.lineWidth = st.hub ? 3 : 3.5; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke();
+      c.restore();
+      // antrean penumpang
+      const side = st.x > 1330 ? -1 : 1, off = R0 + 10;
+      for (let i = 0; i < st.queue.length; i++) {
+        const col = i % 5, row = Math.floor(i / 5), x = st.x + side * (off + col * 11), y = st.y - 6 + row * 11;
+        pathShape(c, st.queue[i].dest, x, y, 4.2); c.fillStyle = i >= cap ? '#e03a3a' : '#2b3644'; c.fill();
+      }
+    }
+  },
+  drawBuses(c, t) {
+    for (const b of State.buses) {
+      const L = b.line, len = (L.type === 'main' ? 26 : 20) * (b.gandeng ? 1.75 : 1), wid = L.type === 'main' ? 13 : 11, hov = Input.hoverBus === b || (Input.drag && Input.drag.bus === b);
+      c.save(); c.translate(b.x, b.y); c.rotate(b.ang);
+      c.lineJoin = 'round'; c.setLineDash([]);
+      if (L.type === 'main') { c.fillStyle = L.color; c.strokeStyle = '#fff'; c.lineWidth = 2.2; }
+      else { c.fillStyle = '#fff'; c.strokeStyle = L.color; c.lineWidth = 2.8; }
+      rrect(c, -len / 2, -wid / 2, len, wid, 4); c.fill(); c.stroke();
+      if (b.gandeng) { c.strokeStyle = L.type === 'main' ? 'rgba(255,255,255,.9)' : L.color; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -wid / 2); c.lineTo(0, wid / 2); c.stroke(); }
+      c.fillStyle = L.type === 'main' ? 'rgba(255,255,255,.85)' : L.color; c.fillRect(len / 2 - 4, -wid / 2 + 2.5, 2, wid - 5);
+      c.restore();
+      const n = b.pax.length, cols = Math.max(1, Math.ceil(b.cap / 2)), ca = Math.cos(b.ang), sa = Math.sin(b.ang);
+      for (let i = 0; i < n && i < b.cap; i++) {
+        const col = Math.floor(i / 2), row = i % 2, lx = -len / 2 + 6 + col * ((len - 14) / Math.max(1, cols - 1)), ly = (row - .5) * 5.4;
+        pathShape(c, b.pax[i].dest, b.x + lx * ca - ly * sa, b.y + lx * sa + ly * ca, 2.2); c.fillStyle = L.type === 'main' ? '#fff' : INK; c.fill();
+      }
+      if (hov) { c.strokeStyle = L.color; c.lineWidth = 2; c.beginPath(); c.arc(b.x, b.y, 20, 0, TAU); c.stroke(); }
+    }
+  },
+  drawFx(c) {
+    for (const f of State.fx) {
+      const k = f.t / f.dur;
+      if (f.k === 'fly') { const e = 1 - Math.pow(1 - k, 3); c.globalAlpha = f.shrink ? 1 - k : 1 - k * k * k; pathShape(c, f.shape, lerp(f.x0, f.x1, e), lerp(f.y0, f.y1, e) - (f.shrink ? 18 * e : 0), 4.2 * (f.shrink ? 1 - k * .5 : 1)); c.fillStyle = '#2b3644'; c.fill(); c.globalAlpha = 1; }
+      else if (f.k === 'ring') { c.strokeStyle = `rgba(${f.col},${(1 - k) * .8})`; c.lineWidth = 3; c.beginPath(); c.arc(f.x, f.y, lerp(f.r0, f.r1, 1 - Math.pow(1 - k, 2)), 0, TAU); c.stroke(); }
+    }
+  },
+  drawLabels(c) {
+    c.font = '600 11.5px "Inter","Segoe UI",system-ui,sans-serif'; c.textAlign = 'center'; c.lineJoin = 'round';
+    for (const st of State.stations) {
+      if (st.age < .4) continue; const y = st.y + (st.hub ? 46 : 40);
+      c.lineWidth = 4; c.strokeStyle = 'rgba(244,242,236,.92)'; c.strokeText(st.name, st.x, y);
+      c.fillStyle = '#4a5663'; c.fillText(st.name, st.x, y);
+    }
+  }
+};
+
+/* =============================== INPUT =============================== */
+const Input = {
+  ptr: { x: 0, y: 0 }, drag: null, hoverSt: null, hoverBus: null, mode: null, pts: new Map(), pinch: null,
+  toWorld(e) { const r = Renderer.cv.getBoundingClientRect(), R = Renderer, z = R.cam.z; return { x: ((e.clientX - r.left - R.ox) / R.scale - R.cam.x) / z, y: ((e.clientY - r.top - R.oy) / R.scale - R.cam.y) / z }; },
+  startPinch() { const [a, b] = [...this.pts.values()]; this.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; },
+  stationAt(p) { const r = Math.max(CFG.stHitR, 26 / Renderer.k()); let best = null, bd = 1e9; for (const s of State.stations) { const d = Math.hypot(s.x - p.x, s.y - p.y); if (d < r && d < bd) { best = s; bd = d; } } return best; },
+  busAt(p) { const r = Math.max(CFG.busHitR, 20 / Renderer.k()); let best = null, bd = 1e9; for (const b of State.buses) { const d = Math.hypot(b.x - p.x, b.y - p.y); if (d < r && d < bd) { best = b; bd = d; } } return best; },
+  setMode(m) { this.mode = (this.mode === m) ? null : m; if (this.mode === 'hub' && State.stock.hub <= 0) { this.mode = null; Sim.fail('Stok Hub habis.'); } UI.updateMode(); UI.dirty(); },
+  cancel() { this.drag = null; this.mode = null; this.hoverBus = null; this.hoverSt = null; State.armSlot = null; UI.updateMode(); },
+  removeAt(p) { const hit = Graph.nearestSegment(p, Math.max(14, 14 / Renderer.k())); if (hit) Sim.removeSegment(hit.L, hit.i); else UI.toast('Tidak ada ruas di titik itu.', 'info'); },
+  down(e) {
+    Audio.resume(); if (State.screen !== 'play') return;
+    this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pts.size === 2) { this.drag = null; this.startPinch(); return; }
+    if (this.pts.size > 2) return;
+    const p = this.toWorld(e); this.ptr = p;
+    if (e.button === 2) { this.removeAt(p); return; }
+    if (e.button === 1) { try { Renderer.cv.setPointerCapture(e.pointerId); } catch (_) { } this.drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, cx: Renderer.cam.x, cy: Renderer.cam.y }; return; }
+    if (e.button !== 0) return;
+    if (this.mode === 'hub') { const st = this.stationAt(p); if (st) { if (Sim.installHub(st)) this.mode = null; } else this.mode = null; UI.updateMode(); UI.dirty(); return; }
+    if (this.mode === 'remove') { this.removeAt(p); return; }
+    // klik tepat di badan bus (mis. bus sedang berhenti di halte) = ambil bus, bukan halte
+    const bHit = this.busAt(p), st = (bHit && Math.hypot(bHit.x - p.x, bHit.y - p.y) < 13) ? null : this.stationAt(p);
+    try { Renderer.cv.setPointerCapture(e.pointerId); } catch (_) { }
+    if (st) {
+      Audio.tap();
+      const endLines = State.lines.filter(L => L.stations[0] === st.id || L.stations[L.stations.length - 1] === st.id);
+      const armed = State.armSlot != null && !State.slots[State.armSlot].line;
+      if (endLines.length && !armed) {
+        const L = endLines.find(l => l.slot === State.activeSlot) || endLines[0], atHead = L.stations[0] === st.id;
+        this.drag = { kind: 'extend', line: L, atHead, from: st, to: null, valid: true };
+      } else {
+        let si = armed ? State.armSlot : (State.slots[State.activeSlot] && State.activeSlot < State.unlocked && !State.slots[State.activeSlot].line ? State.activeSlot : -1);
+        if (si < 0) si = State.slots.findIndex((s, i) => i < State.unlocked && !s.line);
+        if (si < 0) { Sim.fail('Semua slot koridor terpakai. Hapus rute atau ambil upgrade Koridor Baru.'); return; }
+        this.drag = { kind: 'new', slot: si, from: st, to: null, valid: true };
+      }
+      return;
+    }
+    const b = this.busAt(p);
+    if (b) this.drag = { kind: 'bus', bus: b, sx: e.clientX, sy: e.clientY, moved: false, cand: null };
+    else this.drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, cx: Renderer.cam.x, cy: Renderer.cam.y };
+  },
+  move(e) {
+    if (this.pts.has(e.pointerId)) this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pinch && this.pts.size === 2 && State.screen === 'play') {
+      const [a, b] = [...this.pts.values()], nd = Math.hypot(a.x - b.x, a.y - b.y) || 1, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2, r = Renderer.cv.getBoundingClientRect();
+      Renderer.zoomAt(cx - r.left, cy - r.top, nd / this.pinch.d);
+      Renderer.cam.x += (cx - this.pinch.cx) / Renderer.scale; Renderer.cam.y += (cy - this.pinch.cy) / Renderer.scale; Renderer.clampCam();
+      this.pinch = { d: nd, cx, cy }; return;
+    }
+    const p = this.toWorld(e); this.ptr = p; if (State.screen !== 'play') return;
+    this.hoverSt = this.stationAt(p); this.hoverBus = this.hoverSt ? null : this.busAt(p);
+    const d = this.drag;
+    if (d && d.kind === 'pan') { Renderer.cam.x = d.cx + (e.clientX - d.sx) / Renderer.scale; Renderer.cam.y = d.cy + (e.clientY - d.sy) / Renderer.scale; Renderer.clampCam(); }
+    else if (d && (d.kind === 'new' || d.kind === 'extend')) {
+      const to = this.hoverSt; d.to = (to && to !== d.from) ? to : null; d.valid = true; d.trim = false;
+      if (d.to) {
+        const type = d.kind === 'new' ? State.slots[d.slot].type : d.line.type;
+        if (d.kind === 'extend' && d.line.stations.includes(d.to.id)) { const nb = d.atHead ? d.line.stations[1] : d.line.stations[d.line.stations.length - 2]; d.valid = d.to.id === nb; d.trim = d.valid; }
+        if (d.valid && !d.trim && Sim.needBridge(type, d.from.id, d.to.id) && State.stock.sep <= 0) d.valid = false;
+      }
+    } else if (d && d.kind === 'bus') {
+      if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 8) d.moved = true;
+      if (d.moved) { let best = null, bd = 90; for (const s of State.stations) { if (!State.lines.some(L => L.stations.includes(s.id))) continue; const dd = Math.hypot(s.x - p.x, s.y - p.y); if (dd < bd) { bd = dd; best = s; } } d.cand = best; }
+    }
+    const cv = Renderer.cv; cv.style.cursor = this.mode === 'remove' ? 'crosshair' : this.mode === 'hub' ? 'cell' : this.drag ? 'grabbing' : (this.hoverSt ? 'grab' : this.hoverBus ? 'pointer' : 'default');
+  },
+  up(e) {
+    this.pts.delete(e.pointerId);
+    if (this.pinch) { if (this.pts.size < 2) this.pinch = null; this.drag = null; return; }
+    const d = this.drag; this.drag = null; if (!d || State.screen !== 'play') return;
+    try { Renderer.cv.releasePointerCapture(e.pointerId); } catch (_) { }
+    if (d.kind === 'new') { if (d.to && d.valid) Sim.createLine(d.slot, d.from.id, d.to.id); else if (d.to) Sim.fail('Butuh Separator/Jembatan untuk menyeberangi sungai.'); }
+    else if (d.kind === 'extend') {
+      if (!d.to) return;
+      if (d.trim) Sim.trimEnd(d.line, d.atHead);
+      else if (d.line.stations.includes(d.to.id)) Sim.fail('Halte itu sudah ada di koridor ini.');
+      else Sim.extendLine(d.line, d.atHead, d.to.id);
+    } else if (d.kind === 'bus') {
+      if (!d.moved) Sim.shortTurn(d.bus);
+      else if (d.cand) Sim.repositionBus(d.bus, d.cand);
+    }
+  }
+};
+
+/* ================================ UI ================================ */
+const els = {};
+const UI = {
+  panelDirty: true, hudT: 0, panelT: 0, dbgT: 0, confirm: {},
+  dirty() { this.panelDirty = true; },
+  toast(msg, kind) {
+    const t = document.createElement('div'); t.className = 'toast ' + (kind || ''); t.textContent = msg; els.toasts.appendChild(t);
+    setTimeout(() => t.classList.add('out'), 2700); setTimeout(() => t.remove(), 3200);
+    while (els.toasts.children.length > 4) els.toasts.firstChild.remove();
+  },
+  setScreen(s) { document.body.dataset.screen = s; },
+  updateMode() {
+    const h = els.hint;
+    if (Input.mode === 'remove') { h.textContent = 'Klik ruas koridor untuk mencabutnya • Esc untuk batal'; h.classList.remove('hidden'); }
+    else if (Input.mode === 'hub') { h.textContent = 'Klik halte untuk dijadikan Hub Transit • Esc untuk batal'; h.classList.remove('hidden'); }
+    else if (State.armSlot != null) { h.textContent = `Seret dari halte mana pun untuk membuat koridor ${State.slots[State.armSlot].name}`; h.classList.remove('hidden'); }
+    else h.classList.add('hidden');
+  },
+  renderPanel() {
+    const S = State; let h = `<div class="pTop"><div class="stock">
+      <span class="pill"><i>Bus</i><b>${S.stock.bus}</b></span><span class="pill"><i>Gandeng</i><b>${S.stock.gandeng}</b></span>
+      <span class="pill"><i>Hub</i><b>${S.stock.hub}</b></span><span class="pill"><i>Separator</i><b>${S.stock.sep}</b></span>
+      <span class="pill"><i>Koridor</i><b>${S.lines.length}/${S.unlocked}</b></span></div>
+      <div class="tools"><button class="btn ${Input.mode === 'hub' ? 'on' : ''}" data-act="tool-hub">◎ Pasang Hub</button><button class="btn ${Input.mode === 'remove' ? 'on' : ''}" data-act="tool-remove">✂ Hapus segmen</button></div></div><div class="chips">`;
+    for (let i = 0; i < S.unlocked; i++) {
+      const sl = S.slots[i], L = sl.line, act = i === S.activeSlot ? ' active' : '';
+      if (L) h += `<div class="chip${act}" data-slot="${i}" style="--c:${sl.color}"><div class="cTop"><b>${sl.name}</b><button class="tag ${L.type}" data-act="type" data-slot="${i}" title="Ganti jenis layanan">${L.type === 'main' ? 'Utama' : 'Feeder'}</button><button class="x" data-act="del" data-slot="${i}" title="Hapus koridor">✕</button></div><div class="cMeta" data-load="${L.id}">…</div><div class="cBtns"><button data-act="addbus" data-slot="${i}">+ Bus</button><button data-act="addgdg" data-slot="${i}">+ Gandeng</button></div></div>`;
+      else h += `<div class="chip empty${act}${S.armSlot === i ? ' armed' : ''}" data-slot="${i}" style="--c:${sl.color}"><div class="cTop"><b>${sl.name}</b><button class="tag ${sl.type}" data-act="type" data-slot="${i}" title="Ganti jenis layanan">${sl.type === 'main' ? 'Utama' : 'Feeder'}</button></div><div class="cMeta">Slot kosong — seret dari halte</div></div>`;
+    }
+    els.panel.innerHTML = h + '</div>'; this.panelDirty = false; this.updatePanelNums();
+  },
+  updatePanelNums() {
+    for (const L of State.lines) {
+      const el = els.panel.querySelector(`[data-load="${L.id}"]`); if (!el) continue;
+      const cap = L.buses.reduce((s, b) => s + b.cap, 0), load = L.buses.reduce((s, b) => s + b.pax.length, 0), g = L.buses.filter(b => b.gandeng).length;
+      el.textContent = `${L.buses.length} bus${g ? ' (' + g + ' gdg)' : ''} • muat ${load}/${cap}`; el.classList.toggle('hot', cap > 0 && load / cap > .85);
+    }
+  },
+  updateHud() {
+    const S = State, p = clamp(S.dayTime / CFG.dayLen, 0, 1), ph = phaseAt(p);
+    els.hDay.textContent = 'Hari ' + S.day; els.hPhaseT.textContent = ph.name; els.phaseDot.style.background = ph.color; els.hClock.textContent = clockAt(p);
+    els.dayCur.style.left = (p * 100) + '%'; els.hServed.textContent = S.served.toLocaleString('id-ID'); els.hScore.textContent = S.score.toLocaleString('id-ID');
+    els.bPause.textContent = S.paused ? '▶' : '⏸'; els.pausedBadge.classList.toggle('hidden', !(S.paused && S.screen === 'play'));
+    els.b1.classList.toggle('on', S.speed === 1); els.b2.classList.toggle('on', S.speed === 2); els.bMute.textContent = Audio.muted ? '🔇' : '🔊';
+  },
+  tick(dt) {
+    this.hudT -= dt; if (this.hudT <= 0) { this.hudT = .1; this.updateHud(); }
+    if (this.panelDirty) this.renderPanel(); else { this.panelT -= dt; if (this.panelT <= 0) { this.panelT = .25; this.updatePanelNums(); } }
+    if (!els.debug.classList.contains('hidden')) { this.dbgT -= dt; if (this.dbgT <= 0) { this.dbgT = .4; this.updateDebug(); } }
+  },
+  updateDebug() {
+    const S = State, wait = S.stations.reduce((s, st) => s + st.queue.length, 0), on = S.buses.reduce((s, b) => s + b.pax.length, 0);
+    els.dbgInfo.textContent = `FPS      ${Math.round(UI.fps || 0)}\nHalte    ${S.stations.length}\nBus      ${S.buses.length}\nMenunggu ${wait}\nDi bus   ${on}\nEvent    ${S.events.length}\nDPR ${Renderer.dpr.toFixed(2)}  skala ${Renderer.scale.toFixed(2)}`;
+  },
+  showUpgrade(cards) {
+    els.upTitle.textContent = `Hari ${State.day - 1} selesai`; els.upSub.textContent = `Terlayani ${State.served.toLocaleString('id-ID')} penumpang • Skor ${State.score.toLocaleString('id-ID')} — pilih satu upgrade (tombol 1–3).`;
+    els.cards.innerHTML = '';
+    cards.forEach((u, i) => { const b = document.createElement('button'); b.className = 'up'; b.innerHTML = `<span class="k">${i + 1}</span><span class="ic">${u.icon}</span><b>${u.title}</b><small>${u.desc()}</small>`; b.addEventListener('click', () => Events.pick(i)); els.cards.appendChild(b); });
+    els.upgrade.classList.remove('hidden');
+  },
+  hideUpgrade() { els.upgrade.classList.add('hidden'); },
+  showOver(o) {
+    const S = State, lv = l => l && l.loadT ? Math.round(l.loadAcc / l.loadT * 100) : 0;
+    els.ovCause.textContent = o.cause;
+    els.ovGrid.innerHTML = `
+      <div class="cell"><small>Skor${o.isNew ? '<span class="badge">REKOR BARU</span>' : ''}</small><b>${S.score.toLocaleString('id-ID')}</b><em>Rekor: ${o.best.score.toLocaleString('id-ID')}</em></div>
+      <div class="cell"><small>Penumpang terlayani</small><b>${S.served.toLocaleString('id-ID')}</b></div>
+      <div class="cell"><small>Bertahan</small><b>${fmtTime(S.time)}</b><em>Hari ke-${S.day}</em></div>
+      <div class="cell"><small>Halte terpadat</small><b>${o.bs ? o.bs.name : '-'}</b><em>puncak antrean ${o.bs ? o.bs.peak : 0} penumpang</em></div>
+      <div class="cell" style="grid-column:1/-1"><small>Koridor terpadat</small><b>${o.bl ? o.bl.name + ' (' + (o.bl.type === 'main' ? 'Utama' : 'Feeder') + ')' : '-'}</b><em>${o.bl ? 'rata-rata keterisian bus ' + lv(o.bl) + '% • ' + o.bl.boardings + ' naik • ' + o.bl.served + ' terlayani' : 'belum ada koridor dibangun'}</em></div>`;
+    els.over.classList.remove('hidden'); this.setScreen('over'); setTimeout(() => els.btnRestart.focus(), 50);
+  },
+  showStartBest() { els.bestScore.textContent = Store.best().score.toLocaleString('id-ID'); }
+};
+
+/* ============================== CHATTER ============================== */
+// "Twit" warga: umpan reaktif terhadap keramaian halte, bus, cuaca/event, dan kemajuan permainan.
+const Chatter = {
+  enabled: true, t: 0, acc: 0, lastT: -99, idleT: 14, queue: [], cd: {}, recent: [],
+  USERS: [['Rina Anggraini', 'rinaanggr'], ['Bang Jaya', 'bangjaya_jkt'], ['Mpok Siti', 'mpoksiti88'], ['Dimas', 'dimas.prtm'], ['Anak Kos Tebet', 'kosan_tebet'], ['Pak RT 05', 'pakrt05'], ['Kevin WFA', 'kevinwfa'], ['Dewi Nadia', 'dewi.nadia'], ['Budi Santoso', 'budisan_'], ['Citra', 'citraaa'], ['Ojol Pensiun', 'ojol_pensiun'], ['Nenek Gaul', 'nenekgaul'], ['Fajar', 'fajar_commuter'], ['Sari Kantoran', 'sari_kantor'], ['Reza', 'rezaxbus'], ['Maya', 'mayatransit'], ['Gilang', 'gilang.id'], ['Tante Linda', 'tantelinda'], ['Joko', 'jokoprast'], ['Anindya', 'anindya.s'], ['Kucing Oren', 'oren_busway'], ['Mas Bro', 'masbro_jkt']],
+  T: {
+    crowd: [
+      ['neg', 'Halte {st} udah kayak konser. Bus datang, semua maju, saya malah mundur 😭'],
+      ['neg', '{st} penuh banget. Ini nunggu bus atau antre sembako?'],
+      ['neg', 'Udah lama di {st}, penumpang makin numpuk. Tolong tambah bus dong 🙏'],
+      ['neg', 'Kaki pegel berdiri di {st}, antrean makin panjang. #KoridorJKT'],
+      ['neg', 'Halte {st}: kapasitas 6, isinya 12. Matematika versi Transjakarta.'],
+      ['fun', 'Di {st} ketemu 3 teman lama gara-gara kelamaan nunggu bus. Reuni dadakan 😂']],
+    crowdSevere: [
+      ['neg', 'WOI {st} UDAH MAU MELUBER!! Ada petugas gak sih?!'],
+      ['neg', '{st} bukan halte lagi, ini pasar malam 😱'],
+      ['neg', 'Kalau {st} nggak dibenahi, saya pindah ke ojol. Serius.'],
+      ['neg', 'Tolong... {st} sudah di titik didih. 🔥'],
+      ['fun', 'Aku di {st}. Kalau besok nggak ada kabar, tolong sampaikan salamku pada bus. 🫡'],
+      ['neg', 'Halte {st} di ambang kolaps. Siapa pun, tolong.']],
+    quiet: [
+      ['pos', 'Pagi ini {st} lengang, bus langsung datang. Hari yang baik ☀️'],
+      ['pos', 'Tumben {st} sepi. Sempat duduk sambil ngopi ☕'],
+      ['pos', 'Respect buat koridor ini, {st} lancar jaya!'],
+      ['fun', '{st} sepi banget. Kalau teriak, gema nggak ya?']],
+    busFull: [
+      ['neg', 'Bus {ln} penuh sesak, ketiak di mana-mana 🙃'],
+      ['neg', 'Naik {ln}, berdiri satu kaki. Pro tip: jangan bawa tas gede.'],
+      ['fun', 'Bus {ln} kayak kaleng sarden. Sarden aja masih ada jaraknya.'],
+      ['neg', 'Maaf pak, saya bukan sarden. Tolong jangan didorong 😅'],
+      ['neg', 'Bus {ln} full. Tambah unit dong, kasihan penumpangnya.']],
+    busEmpty: [
+      ['fun', 'Naik {ln} sendirian, berasa punya sopir pribadi 😎'],
+      ['fun', 'Bus {ln} kosong melompong. Boleh nyanyi dikit nggak?'],
+      ['pos', 'Satu bus, satu penumpang, satu playlist. Hidup sempurna.'],
+      ['fun', 'Bus {ln} lengang. Boleh selonjoran gak? Boleh. Gak ada yang lihat.']],
+    bunching: [
+      ['neg', 'Bus {ln} datang barengan. Habis itu kosong 20 menit. Klasik.'],
+      ['fun', 'Kenapa bus {ln} jalan beriringan kayak konvoi pejabat? 🚌🚌'],
+      ['neg', 'Nunggu sejam, eh datangnya dua sekaligus. Alam semesta bercanda.'],
+      ['fun', 'Bus {ln} nempel-nempelan. Bucin banget.']],
+    macet: [
+      ['neg', 'Ruas {seg} macet total. Bus {ln} merangkak kayak siput 🐌'],
+      ['neg', 'Macet di {seg}! Klakson bersahutan, bus nggak gerak 😤'],
+      ['fun', 'Bus melambat di {seg}. Waktunya dengar podcast episode ke-17.'],
+      ['neg', 'Info: kepadatan di ruas {seg}. Bus melambat, mohon bersabar.', 1]],
+    banjir: [
+      ['neg', 'Banjir di {seg}! Bus berasa naik perahu 🚣'],
+      ['fun', 'Genangan di {seg} lumayan dalam. Bawa sepatu cadangan, ya.'],
+      ['fun', 'Jakarta, kota yang tak pernah tidur... dan tak pernah kering. #banjir'],
+      ['neg', 'Ruas {seg} tergenang. Bus akan lebih lambat. (Ada kano?)', 1],
+      ['fun', 'Bus {ln} lewat {seg} sambil bikin ombak. Kayak naik jetski 🌊']],
+    surge: [
+      ['neg', 'Ada acara besar di {st}, orang tumplek blek! 😵'],
+      ['fun', 'Konser dekat {st} bubar, halte langsung penuh. Siap-siap.'],
+      ['neg', 'Lonjakan penumpang di {st}. Mohon petugas bersiaga!', 1]],
+    phase_pagi: [
+      ['neg', 'Pagi sibuk, desak-desakan dimulai. Semangat pejuang kantor! 💪'],
+      ['fun', 'Jam 7 pagi Jakarta: kopi di tangan kiri, pegangan di tangan kanan.'],
+      ['neg', 'Pagi-pagi udah antre. Feeder melambat, saya pasrah.']],
+    phase_siang: [
+      ['pos', 'Siang bolong, bus lancar, hati senang 🌤️'],
+      ['pos', 'Siang begini enak naik bus. Nggak sesak, nggak buru-buru.'],
+      ['fun', 'Jam makan siang. Rute favorit: bus → warteg → bus.']],
+    phase_sore: [
+      ['neg', 'Jam pulang kantor. Prediksi: pasrah.'],
+      ['fun', 'Sore hari, semua orang ingin pulang di waktu yang sama. Wow.'],
+      ['pos', 'Pulang kerja naik bus: lelah, tapi ada AC. Itu cukup.'],
+      ['neg', 'Sore gini feeder lambat banget. Rumah rasanya jauh 🥲']],
+    phase_malam: [
+      ['pos', 'Malam hari Jakarta lebih tenang. Naik bus sambil lihat lampu kota ✨'],
+      ['pos', 'Bus malam lowong, hati tenang.'],
+      ['fun', 'Naik bus malam. Playlist: galau. Pemandangan: gedung. Vibes: sempurna.']],
+    newLine: [
+      ['pos', 'Koridor {ln} baru dibuka! Akhirnya {st} nyambung 🎉'],
+      ['pos', 'Akhirnya ada rute baru, rumah ke kantor jadi lebih singkat!'],
+      ['pos', 'Apresiasi buat yang bikin koridor {ln}, mantap 👏']],
+    hub: [
+      ['pos', '{st} sekarang Hub Transit! Transfer cepat, hidup lebih tenang 🙌'],
+      ['pos', 'Hub {st}: gonta-ganti bus nggak ribet lagi. Respect.'],
+      ['fun', 'Di Hub {st} aku transfer tiga kali dan masih sempat beli es teh.']],
+    milestone: [
+      ['pos', 'Sudah {n} penumpang terlayani. Jakarta makin ramah transit! 🚌'],
+      ['pos', '{n} penumpang sampai tujuan. Terima kasih kru!', 1],
+      ['fun', '{n} penumpang terlayani. Berapa yang tidur di bus? Tidak ada data.']],
+    day: [
+      ['pos', 'Hari ke-{n} selesai, kota masih berdiri. Terima kasih kru!'],
+      ['pos', 'Satu hari lagi dilewati dengan selamat 🎉'],
+      ['fun', 'Hari ke-{n}: aku masih hidup, bus masih jalan. Dua-duanya prestasi.']],
+    up_line: [['pos', 'Koridor baru! Saatnya ngerombak peta rute.'], ['pos', 'Slot koridor bertambah. Kota makin tersambung!']],
+    up_gandeng: [['pos', 'Bus gandeng datang! Muat banyak, nyaman, dan keren 😍'], ['fun', 'Bus gandeng: panjangnya kayak ular naga. Penumpang senang.']],
+    up_hub: [['pos', 'Dengar-dengar bakal ada Hub baru. Transfer makin enak!'], ['pos', 'Hub transit nambah. Semoga antrean makin pendek 🙏']],
+    up_sep: [['pos', 'Lajur steril aktif, bus ngebut tanpa dihalangi motor 🏁'], ['fun', 'Separator baru! Motor nggak bisa nyelip lagi. Maaf, bang.']],
+    up_spare: [['pos', 'Ada unit cadangan, antrean mulai berkurang.'], ['pos', 'Bus tambahan datang tepat waktu. Terima kasih!']],
+    up_widen: [['pos', 'Halte dilebarin, sekarang bisa selonjoran dikit 😌'], ['pos', 'Halte lebih luas, nunggu jadi lebih nyaman.']],
+    up_doors: [['pos', 'Pintu bus lebih lebar, naik-turun makin cepat 👍'], ['fun', 'Pintu lebar: akhirnya tas ransel nggak nyangkut.']],
+    up_engine: [['pos', 'Armada baru lebih kencang. Mantap!'], ['fun', 'Bus makin ngebut. Pegangan, jangan lupa pegangan!']],
+    move: [
+      ['fun', 'Tadi bus tiba-tiba muncul di {st}. Teleportasi? 😳'],
+      ['pos', 'Bus dialihkan ke {st}, langsung dapat tumpangan. Sigap!'],
+      ['fun', 'Pak sopir: "Pindah halte ya dek, kita muter." Aku: "Siap, pak."'],
+      ['pos', 'Salut manajemen armadanya. Bus pindah ke {st}, antrean langsung cair.']],
+    happy: [
+      ['pos', 'Sampai {st} tepat waktu. Besok naik bus lagi ah!'],
+      ['pos', 'Terima kasih pak sopir, perjalanan ke {st} mulus 🙏'],
+      ['pos', 'Hari ini lancar sampai {st}. Pertahankan!']],
+    idle: [
+      ['fun', 'Mau nanya: bus ini ada WiFi? Oh nggak ada. Oke.'],
+      ['pos', 'Kok petanya rapi banget ya? Rasanya kayak di Tokyo. 🗺️'],
+      ['fun', 'Ngapain pakai mobil, wong ada koridor. (Sambil nunggu di halte)'],
+      ['fun', 'Ibu-ibu di bus ngomongin harga cabe. Aku ikut nimbrung.'],
+      ['fun', 'Pak sopir: "Pegangan ya dek." Aku: "Siap pak!"'],
+      ['fun', 'Ada yang ketiduran di bus sampai terminal lagi. Relatable.'],
+      ['fun', 'Kapan ya bus datang sebelum aku sempat googling "jadwal bus"?'],
+      ['fun', 'Kucing oren naik bus tadi, nggak bayar. Dia menang hidup.'],
+      ['pos', 'Naik bus = hemat, ramah lingkungan, dan bisa lihat-lihat kota. 💚'],
+      ['neg', 'Kenapa rute ke kantorku harus transit dua kali? 🥲'],
+      ['fun', 'Orang di sebelahku makan bakwan. Aku lapar. Ini ujian.'],
+      ['fun', 'Berdiri di bus sambil ngetik tweet. Multitasking tingkat dewa.']]
+  },
+  init() { this.enabled = Store.getChat(); this.sync(); },
+  sync() { if (els.bChat) els.bChat.classList.toggle('on', this.enabled); if (els.feed) els.feed.classList.toggle('hidden', !this.enabled); },
+  toggle() { this.enabled = !this.enabled; Store.setChat(this.enabled); if (!this.enabled) this.clear(); this.sync(); },
+  clear() { if (!els.feed) return; while (els.feed.firstChild) els.feed.firstChild.remove(); },
+  reset() { this.t = 0; this.acc = 0; this.lastT = -99; this.idleT = rand(10, 16); this.queue = []; this.cd = {}; this.recent = []; this.clear(); },
+  on(kind, a) {
+    if (!this.enabled) return;
+    this.queue.push({ kind, a, at: this.t }); if (this.queue.length > 6) this.queue.shift();
+  },
+  onServe(st) {
+    if (!this.enabled) return;
+    if (State.served % 50 === 0) this.on('milestone', State.served); else if (Math.random() < .012) this.on('serve', st);
+  },
+  update(dt) {
+    if (!this.enabled) return;
+    this.t += dt; this.acc += dt; if (this.acc < .8) return; this.acc = 0;
+    while (this.queue.length && this.t - this.queue[0].at > 12) this.queue.shift();
+    if (this.queue.length) { if (this.t - this.lastT > 1.6) this.handle(this.queue.shift()); return; }
+    if (this.t - this.lastT < 5) return;
+    const cs = this.scan();
+    if (cs.length && Math.random() < .7) {
+      let tot = 0; for (const c of cs) tot += c.w; let r = Math.random() * tot, ch = cs[0];
+      for (const c of cs) { r -= c.w; if (r <= 0) { ch = c; break; } }
+      this.cd[ch.key] = this.t; this.say(ch.cat, ch.v, ch.f);
+    } else if (this.t - this.lastT > this.idleT) { this.say('idle'); this.idleT = rand(14, 24); }
+  },
+  scan() {
+    const S = State, out = [], add = (w, key, cd, cat, v, f) => { if (this.t - (this.cd[key] === undefined ? -999 : this.cd[key]) >= cd) out.push({ w, key, cat, v, f }); };
+    const onLine = id => S.lines.some(L => L.stations.includes(id));
+    for (const st of S.stations) {
+      const cap = Sim.cap(st), q = st.queue.length, f = { x: st.x, y: st.y }, v = { st: st.name };
+      if (st.over > .55) add(4, 'sev' + st.id, 20, 'crowdSevere', v, f);
+      else if (q > cap) add(3, 'crowd' + st.id, 24, 'crowd', v, f);
+      else if (q === 0 && st.age > 12 && onLine(st.id)) add(.7, 'quiet' + st.id, 60, 'quiet', v, f);
+    }
+    for (const L of S.lines) {
+      const v = { ln: L.name }, bs = L.buses;
+      const full = bs.find(b => b.cap && b.pax.length >= b.cap * .95);
+      if (full) add(2.5, 'full' + L.id, 30, 'busFull', v, () => ({ x: full.x, y: full.y }));
+      const emp = bs.find(b => b.state === 'moving' && b.pax.length === 0);
+      if (emp && L.boardings > 6) add(.6, 'bempty' + L.id, 70, 'busEmpty', v, () => ({ x: emp.x, y: emp.y }));
+      for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+        const a = bs[i], b = bs[j];
+        if (a.state === 'moving' && b.state === 'moving' && Math.hypot(a.x - b.x, a.y - b.y) < 46) add(2.5, 'bunch' + L.id, 45, 'bunching', v, () => ({ x: a.x, y: a.y }));
+      }
+    }
+    return out;
+  },
+  handle(q) {
+    const S = State, pos = o => ({ x: o.x, y: o.y });
+    switch (q.kind) {
+      case 'line': { const st = S.stMap.get(q.a.stations[0]); if (st) this.say('newLine', { ln: q.a.name, st: st.name }, pos(st)); break; }
+      case 'hub': this.say('hub', { st: q.a.name }, pos(q.a)); break;
+      case 'macet': case 'genangan': {
+        const kp = Graph.keyPath(q.a), m = polyAt(kp, kp.len / 2), L = S.lines.find(l => l.segs.some(s => s.key === q.a));
+        this.say(q.kind === 'macet' ? 'macet' : 'banjir', { seg: Graph.keyName(q.a), ln: L ? L.name : 'koridor' }, { x: m.x, y: m.y }); break;
+      }
+      case 'surge': this.say('surge', { st: q.a.name }, pos(q.a)); break;
+      case 'phase': this.say('phase_' + q.a.id); break;
+      case 'day': this.say('day', { n: q.a }); break;
+      case 'upgrade': this.say('up_' + q.a); break;
+      case 'milestone': this.say('milestone', { n: q.a.toLocaleString('id-ID') }); break;
+      case 'move': this.say('move', { st: q.a.name }, pos(q.a)); break;
+      case 'serve': this.say('happy', { st: q.a.name }, pos(q.a)); break;
+    }
+  },
+  say(cat, v = {}, focus) {
+    const pool = this.T[cat]; if (!pool) return false;
+    let it, n = 0; do { it = pick(pool); n++; } while (this.recent.includes(it[1]) && n < 8);
+    this.recent.push(it[1]); if (this.recent.length > 26) this.recent.shift();
+    const text = it[1].replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : '');
+    this.show(it[0], text, focus, it[2]); this.lastT = this.t; return true;
+  },
+  show(sent, text, focus, official) {
+    if (!els.feed) return;
+    const u = official ? ['Info Koridor JKT', 'KoridorJKT_Info'] : pick(this.USERS), mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    let hsh = 0; for (const ch of u[1]) hsh = (hsh * 31 + ch.charCodeAt(0)) % 360;
+    const el = mk('div', 'tw ' + sent), av = mk('div', 'av', u[0][0]), bd = mk('div', 'bd'), hd = mk('div', 'hd');
+    av.style.background = official ? '#1e6bff' : `hsl(${hsh},55%,48%)`;
+    hd.appendChild(mk('b', null, u[0])); if (official) hd.appendChild(mk('i', 'vf', '✓'));
+    hd.appendChild(mk('span', null, '@' + u[1] + ' · now')); hd.appendChild(mk('em', null, { pos: '😊', neg: '😡', fun: '😂' }[sent]));
+    const ft = mk('div', 'ft'), lk = sent === 'pos' ? Math.floor(rand(18, 260)) : sent === 'fun' ? Math.floor(rand(30, 420)) : Math.floor(rand(4, 120));
+    ft.appendChild(mk('span', null, '💬 ' + Math.floor(rand(0, 24)))); ft.appendChild(mk('span', null, '🔁 ' + Math.floor(rand(0, 60)))); ft.appendChild(mk('span', null, '♥ ' + lk));
+    bd.appendChild(hd); bd.appendChild(mk('div', 'tx', text)); bd.appendChild(ft); el.appendChild(av); el.appendChild(bd);
+    if (focus) el.addEventListener('click', () => { const p = typeof focus === 'function' ? focus() : focus; if (p) Renderer.centerOn(p.x, p.y); });
+    els.feed.appendChild(el);
+    const max = window.innerWidth < 720 ? 3 : 4; while (els.feed.children.length > max) els.feed.firstChild.remove();
+    setTimeout(() => el.classList.add('out'), 7800); setTimeout(() => el.remove(), 8300);
+    Audio.pop();
+  }
+};
+
+/* ============================ Alur Game ============================ */
+const Game = {
+  start() {
+    State.reset(); Chatter.reset(); els.start.classList.add('hidden'); els.over.classList.add('hidden'); els.upgrade.classList.add('hidden'); els.debug.classList.add('hidden');
+    UI.setScreen('play'); UI.updateHud(); UI.toast('Seret dari halte ke halte untuk membuat koridor pertama', 'info'); Audio.resume(); Audio.connect();
+  },
+  menu() {
+    Chatter.clear(); State.screen = 'start'; State.paused = false; els.over.classList.add('hidden'); els.upgrade.classList.add('hidden'); els.debug.classList.add('hidden');
+    els.start.classList.remove('hidden'); UI.setScreen('start'); UI.showStartBest(); Input.cancel();
+    State.stations = []; State.stMap = new Map(); State.lines = []; State.buses = []; State.fx = []; State.events = [];
+  },
+  togglePause() { if (State.screen !== 'play') return; State.paused = !State.paused; UI.updateHud(); },
+  setSpeed(s) { State.speed = s; if (State.paused) State.paused = false; UI.updateHud(); },
+  toggleMute() { Audio.setMuted(!Audio.muted); UI.updateHud(); }
+};
+
+/* ============================ Debug aman ============================ */
+function armConfirm(btn, key, label, fn) {
+  if (UI.confirm[key]) { clearTimeout(UI.confirm[key]); UI.confirm[key] = null; btn.textContent = label; btn.classList.remove('arm'); fn(); return; }
+  btn.textContent = 'Yakin? klik lagi'; btn.classList.add('arm');
+  UI.confirm[key] = setTimeout(() => { UI.confirm[key] = null; btn.textContent = label; btn.classList.remove('arm'); }, 2500);
+}
+function debugAction(btn) {
+  const a = btn.dataset.dbg, S = State;
+  if (a === 'reset') return armConfirm(btn, a, 'Reset game', () => Game.start());
+  if (a === 'best') return armConfirm(btn, a, 'Reset rekor', () => { Store.clearBest(); UI.showStartBest(); UI.toast('Rekor dihapus', 'info'); });
+  if (a === 'menu') return Game.menu();
+  if (S.screen !== 'play') return UI.toast('Aksi debug hanya saat bermain', 'info');
+  if (a === 'pax') { for (let i = 0; i < 5; i++) Sim.spawnPassenger(pick(S.stations)); }
+  else if (a === 'station') { const st = Sim.spawnStation(); if (!st) UI.toast('Tidak ada ruang untuk halte baru', 'info'); }
+  else if (a === 'day') S.dayTime = CFG.dayLen - .05;
+  else if (a === 'event') Events.spawn();
+  else if (a === 'stock') { S.stock.bus++; S.stock.gandeng++; S.stock.hub++; S.stock.sep += 2; UI.dirty(); }
+}
+
+/* ============================== BOOT ============================== */
+function boot() {
+  ['hDay', 'hPhaseT', 'phaseDot', 'hClock', 'dayCur', 'hServed', 'hScore', 'bPause', 'b1', 'b2', 'bMute', 'bDebug', 'pausedBadge', 'hint', 'toasts', 'feed', 'bChat', 'panel', 'debug', 'dbgInfo', 'start', 'btnPlay', 'bestScore', 'upgrade', 'upTitle', 'upSub', 'cards', 'over', 'ovCause', 'ovGrid', 'btnRestart', 'btnMenu'].forEach(id => els[id] = $(id));
+  Audio.muted = Store.getMute(); Chatter.init();
+  River.init(); Renderer.init(); UI.showStartBest(); UI.updateHud();
+  window.addEventListener('resize', () => Renderer.resize()); window.addEventListener('orientationchange', () => setTimeout(() => Renderer.resize(), 120));
+  const cv = Renderer.cv;
+  cv.addEventListener('pointerdown', e => Input.down(e)); cv.addEventListener('pointermove', e => Input.move(e));
+  cv.addEventListener('pointerup', e => Input.up(e)); cv.addEventListener('pointercancel', e => { Input.drag = null; Input.pts.delete(e.pointerId); Input.pinch = null; });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('wheel', e => { e.preventDefault(); if (State.screen !== 'play') return; const r = cv.getBoundingClientRect(); Renderer.zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * .0015)); }, { passive: false });
+  $('bZin').addEventListener('click', () => Renderer.zoomAt(Renderer.cw / 2, Renderer.ch / 2, 1.25));
+  $('bZout').addEventListener('click', () => Renderer.zoomAt(Renderer.cw / 2, Renderer.ch / 2, .8));
+  $('bView').addEventListener('click', () => Renderer.resetView());
+  els.btnPlay.addEventListener('click', () => Game.start()); els.btnRestart.addEventListener('click', () => Game.start()); els.btnMenu.addEventListener('click', () => Game.menu());
+  els.bPause.addEventListener('click', () => Game.togglePause()); els.b1.addEventListener('click', () => Game.setSpeed(1)); els.b2.addEventListener('click', () => Game.setSpeed(2));
+  els.bChat.addEventListener('click', () => Chatter.toggle());
+  els.bMute.addEventListener('click', () => Game.toggleMute()); els.bDebug.addEventListener('click', () => els.debug.classList.toggle('hidden'));
+  els.debug.addEventListener('click', e => { const b = e.target.closest('[data-dbg]'); if (b) debugAction(b); });
+  els.panel.addEventListener('click', e => {
+    if (State.screen !== 'play') return;
+    const btn = e.target.closest('[data-act]'), chip = e.target.closest('.chip');
+    if (btn) {
+      const act = btn.dataset.act, i = +btn.dataset.slot, sl = State.slots[i];
+      if (act === 'type') Sim.toggleType(i); else if (act === 'del' && sl && sl.line) Sim.deleteLine(sl.line);
+      else if (act === 'addbus' && sl && sl.line) Sim.addBus(sl.line, false); else if (act === 'addgdg' && sl && sl.line) Sim.addBus(sl.line, true);
+      else if (act === 'tool-hub') Input.setMode('hub'); else if (act === 'tool-remove') Input.setMode('remove');
+      return;
+    }
+    if (chip) { const i = +chip.dataset.slot, sl = State.slots[i]; State.activeSlot = i; State.armSlot = (!sl.line && State.armSlot !== i) ? i : null; UI.updateMode(); UI.dirty(); }
+  });
+  window.addEventListener('keydown', e => {
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    const k = e.key, S = State;
+    if (S.screen === 'start') { if (k === 'Enter') Game.start(); return; }
+    if (S.screen === 'over') { if (k === 'Enter' || k === 'r' || k === 'R' || k === ' ') { e.preventDefault(); Game.start(); } return; }
+    if (S.screen === 'upgrade') { if (k >= '1' && k <= '3') Events.pick(+k - 1); return; }
+    if (k === ' ') { e.preventDefault(); Game.togglePause(); }
+    else if (k === '1') Game.setSpeed(1); else if (k === '2') Game.setSpeed(2);
+    else if (k === 'm' || k === 'M') Game.toggleMute(); else if (k === 'd' || k === 'D') els.debug.classList.toggle('hidden');
+    else if (k === 'c' || k === 'C') Chatter.toggle();
+    else if (k === '0') Renderer.resetView();
+    else if (k === '+' || k === '=') Renderer.zoomAt(Renderer.cw / 2, Renderer.ch / 2, 1.25);
+    else if (k === '-' || k === '_') Renderer.zoomAt(Renderer.cw / 2, Renderer.ch / 2, .8);
+    else if (k === 'Escape') { Input.cancel(); UI.dirty(); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && State.screen === 'play') { State.paused = true; UI.updateHud(); } });
+
+  let last = performance.now(), fps = 60;
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const raw = (now - last) / 1000, dt = Math.min(.1, raw); last = now; if (raw > 0) fps = lerp(fps, 1 / raw, .08); UI.fps = fps;
+    try {
+      if (State.screen === 'play' && !State.paused && !State.crashed) {
+        let rem = dt * State.speed;
+        while (rem > 1e-6) { const h = Math.min(rem, 1 / 30); Sim.update(h); rem -= h; if (State.screen !== 'play') break; }
+      }
+    } catch (err) {
+      console.error(err);
+      if (!State.crashed) { State.crashed = true; State.paused = true; UI.toast('Galat internal — game dijeda. Buka ⚙ lalu Reset game.', 'bad'); }
+    }
+    try { Renderer.frame(now / 1000); UI.tick(dt); } catch (err) { if (!State.crashed) console.error(err); }
+  }
+  requestAnimationFrame(loop);
+}
+window.KJ = { Chatter, State, Graph, Sim, Events, Audio, Renderer, Input, UI, CFG, Game };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+</body>
+</html>
