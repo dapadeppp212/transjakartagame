@@ -60,6 +60,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tw{--sc:#8a94a0;pointer-events:auto;cursor:pointer;display:flex;gap:9px;background:rgba(255,255,255,.97);border:1px solid var(--stroke);border-left:4px solid var(--sc);border-radius:14px;padding:9px 11px;box-shadow:0 6px 18px rgba(27,36,48,.12);animation:twin .38s cubic-bezier(.2,.9,.3,1.25);transition:opacity .45s,transform .45s}
 .tw.pos{--sc:#00a870}.tw.neg{--sc:#e03a3a}.tw.fun{--sc:#f5a623}
 .tw.out{opacity:0;transform:translateX(26px)}
+.tw{touch-action:none;user-select:none;-webkit-user-select:none}
+.tw.drag{transition:none;animation:none;cursor:grabbing}
+.tw.gone{transition:transform .28s ease-in,opacity .28s;animation:none}
 .tw .av{width:32px;height:32px;border-radius:50%;flex:0 0 auto;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
 .tw .bd{min-width:0;flex:1}
 .tw .hd{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden}
@@ -157,8 +160,9 @@ body[data-screen="start"] #feed,body[data-screen="start"] #hudL,body[data-screen
     <ul class="how">
       <li><b>Seret</b> dari halte ke halte lain untuk membuat atau memperpanjang koridor. <b>Klik kanan</b> pada ruas untuk mencabutnya.</li>
       <li><b>●</b> pemukiman &nbsp; <b>■</b> perkantoran &nbsp; <b>▲</b> pusat transit. Penumpang menunggu sesuai bentuk tujuannya.</li>
+      <li><b>Edit jalur tanpa menghapus:</b> seret sebuah ruas koridor ke halte lain untuk menyisipkannya sebagai pemberhentian. Seret ujung koridor ke halte tetangganya untuk memendekkan.</li>
       <li><b>Geser peta</b> dengan menyeret ruang kosong; <b>scroll</b> atau <b>cubit</b> untuk zoom, <b>0</b> untuk memusatkan. Tanda panah merah di tepi layar = halte di luar layar yang hampir penuh.</li>
-      <li><b>Klik bus</b> = short-turn. <b>Seret bus</b> ke halte mana pun (bahkan koridor lain) = pindahkan bus, gratis dan kapan saja. Koridor Utama butuh Separator untuk menyeberangi sungai.</li>
+      <li><b>Seret tweet</b> warga ke samping untuk membuangnya. <b>Klik bus</b> = short-turn. <b>Seret bus</b> ke halte mana pun (bahkan koridor lain) = pindahkan bus, gratis dan kapan saja. Koridor Utama butuh Separator untuk menyeberangi sungai.</li>
     </ul>
   </div>
 </div>
@@ -461,6 +465,25 @@ const Sim = {
     if (atHead) { L.stations.shift(); if (L.bridged.shift()) State.stock.sep++; }
     else { L.stations.pop(); if (L.bridged.pop()) State.stock.sep++; }
     Graph.rebuild(); this.fixBuses(L); Audio.tap(); UI.dirty();
+  },
+  // sisipkan halte di antara stations[i] dan stations[i+1] (edit jalur tanpa menghapus)
+  insertCost(L, i, sid) {
+    const a = L.stations[i], b = L.stations[i + 1]; if (a === undefined || b === undefined) return null;
+    const n1 = this.needBridge(L.type, a, sid), n2 = this.needBridge(L.type, sid, b);
+    return { a, b, n1, n2, delta: (n1 ? 1 : 0) + (n2 ? 1 : 0) - (L.bridged[i] ? 1 : 0) };
+  },
+  canInsert(L, i, sid) { if (!State.lines.includes(L) || L.stations.includes(sid)) return false; const c = this.insertCost(L, i, sid); return !!c && c.delta <= State.stock.sep; },
+  insertStation(L, i, sid) {
+    if (!State.lines.includes(L)) return false;
+    if (L.stations.includes(sid)) return this.fail('Halte itu sudah ada di koridor ini.');
+    const c = this.insertCost(L, i, sid); if (!c) return false;
+    if (c.delta > State.stock.sep) return this.fail('Menyeberangi sungai butuh Separator/Jembatan — stok habis.');
+    const riding = L.buses.filter(x => x.state === 'moving' && ((x.a === c.a && x.b === c.b) || (x.a === c.b && x.b === c.a)));
+    State.stock.sep -= c.delta; L.stations.splice(i + 1, 0, sid); L.bridged.splice(i, 1, c.n1, c.n2);
+    for (const x of riding) x.b = sid;
+    Graph.rebuild();
+    for (const x of riding) { const g = Graph.segBetween(L, x.a, x.b); if (g) x.d = Math.min(x.d, g.seg.len); }
+    this.fixBuses(L); Audio.connect(); UI.dirty(); return true;
   },
   removeSegment(L, i) {
     const n = L.stations.length; if (n <= 2) return this.deleteLine(L);
@@ -867,8 +890,21 @@ const Renderer = {
     }
     c.setLineDash([]);
   },
+  drawInsert(c, d) {
+    const L = d.line, a = State.stMap.get(L.stations[d.i]), b = State.stMap.get(L.stations[d.i + 1]); if (!a || !b) return;
+    const tp = d.to || Input.ptr, col = d.to && !d.valid ? '#e03a3a' : L.color;
+    c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+    c.globalAlpha = .28; c.strokeStyle = '#fff'; c.lineWidth = 15; c.beginPath(); const sg = L.segs[d.i]; if (sg) { sg.pts.forEach((p, k) => k ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke(); }
+    c.globalAlpha = .75; c.strokeStyle = col; c.lineWidth = L.type === 'main' ? 9 : 6; c.setLineDash(L.type === 'main' ? [] : [11, 8]);
+    for (const e of [a, b]) { const pts = Graph.basePath(e, tp); c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke(); }
+    c.setLineDash([]); c.globalAlpha = 1; c.lineWidth = 3; c.strokeStyle = col;
+    if (d.to) { c.beginPath(); c.arc(d.to.x, d.to.y, 30, 0, TAU); c.stroke(); }
+    else { c.fillStyle = '#fff'; c.beginPath(); c.arc(tp.x, tp.y, 8, 0, TAU); c.fill(); c.stroke(); }
+    c.restore();
+  },
   drawPreview(c, t) {
     const d = Input.drag; if (!d || (d.kind !== 'new' && d.kind !== 'extend')) {
+      if (d && d.kind === 'insert') this.drawInsert(c, d);
       if (d && d.kind === 'bus') {
         const b = d.bus; if (d.moved) { const to = d.cand; c.save(); c.setLineDash([6, 6]); c.strokeStyle = 'rgba(27,36,48,.5)'; c.lineWidth = 3; c.beginPath(); c.moveTo(b.x, b.y); c.lineTo(to ? to.x : Input.ptr.x, to ? to.y : Input.ptr.y); c.stroke(); if (to) { c.setLineDash([]); c.lineWidth = 3; c.strokeStyle = (b.line.stations.includes(to.id) ? b.line : (State.lines.find(l => l.stations.includes(to.id)) || b.line)).color; c.beginPath(); c.arc(to.x, to.y, 30, 0, TAU); c.stroke(); } c.restore(); }
       }
@@ -977,7 +1013,11 @@ const Input = {
     }
     const b = this.busAt(p);
     if (b) this.drag = { kind: 'bus', bus: b, sx: e.clientX, sy: e.clientY, moved: false, cand: null };
-    else this.drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, cx: Renderer.cam.x, cy: Renderer.cam.y };
+    else {
+      const hit = Graph.nearestSegment(p, Math.max(11, 14 / Renderer.k()));
+      if (hit) { Audio.tap(); this.drag = { kind: 'insert', line: hit.L, i: hit.i, to: null, valid: true }; }
+      else this.drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, cx: Renderer.cam.x, cy: Renderer.cam.y };
+    }
   },
   move(e) {
     if (this.pts.has(e.pointerId)) this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -991,6 +1031,9 @@ const Input = {
     this.hoverSt = this.stationAt(p); this.hoverBus = this.hoverSt ? null : this.busAt(p);
     const d = this.drag;
     if (d && d.kind === 'pan') { Renderer.cam.x = d.cx + (e.clientX - d.sx) / Renderer.scale; Renderer.cam.y = d.cy + (e.clientY - d.sy) / Renderer.scale; Renderer.clampCam(); }
+    else if (d && d.kind === 'insert') {
+      const to = this.hoverSt; d.to = to || null; d.valid = !!to && Sim.canInsert(d.line, d.i, to.id);
+    }
     else if (d && (d.kind === 'new' || d.kind === 'extend')) {
       const to = this.hoverSt; d.to = (to && to !== d.from) ? to : null; d.valid = true; d.trim = false;
       if (d.to) {
@@ -1002,7 +1045,7 @@ const Input = {
       if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 8) d.moved = true;
       if (d.moved) { let best = null, bd = 90; for (const s of State.stations) { if (!State.lines.some(L => L.stations.includes(s.id))) continue; const dd = Math.hypot(s.x - p.x, s.y - p.y); if (dd < bd) { bd = dd; best = s; } } d.cand = best; }
     }
-    const cv = Renderer.cv; cv.style.cursor = this.mode === 'remove' ? 'crosshair' : this.mode === 'hub' ? 'cell' : this.drag ? 'grabbing' : (this.hoverSt ? 'grab' : this.hoverBus ? 'pointer' : 'default');
+    const cv = Renderer.cv; cv.style.cursor = this.mode === 'remove' ? 'crosshair' : this.mode === 'hub' ? 'cell' : this.drag ? 'grabbing' : (this.hoverSt ? 'grab' : this.hoverBus ? 'pointer' : (!this.drag && Graph.nearestSegment(p, Math.max(11, 14 / Renderer.k()))) ? 'grab' : 'default');
   },
   up(e) {
     this.pts.delete(e.pointerId);
@@ -1015,6 +1058,8 @@ const Input = {
       if (d.trim) Sim.trimEnd(d.line, d.atHead);
       else if (d.line.stations.includes(d.to.id)) Sim.fail('Halte itu sudah ada di koridor ini.');
       else Sim.extendLine(d.line, d.atHead, d.to.id);
+    } else if (d.kind === 'insert') {
+      if (d.to) { if (d.valid) Sim.insertStation(d.line, d.i, d.to.id); else Sim.fail(d.line.stations.includes(d.to.id) ? 'Halte itu sudah ada di koridor ini.' : 'Butuh Separator/Jembatan untuk menyeberangi sungai.'); }
     } else if (d.kind === 'bus') {
       if (!d.moved) Sim.shortTurn(d.bus);
       else if (d.cand) Sim.repositionBus(d.bus, d.cand);
@@ -1301,10 +1346,28 @@ const Chatter = {
     const ft = mk('div', 'ft'), lk = sent === 'pos' ? Math.floor(rand(18, 260)) : sent === 'fun' ? Math.floor(rand(30, 420)) : Math.floor(rand(4, 120));
     ft.appendChild(mk('span', null, '💬 ' + Math.floor(rand(0, 24)))); ft.appendChild(mk('span', null, '🔁 ' + Math.floor(rand(0, 60)))); ft.appendChild(mk('span', null, '♥ ' + lk));
     bd.appendChild(hd); bd.appendChild(mk('div', 'tx', text)); bd.appendChild(ft); el.appendChild(av); el.appendChild(bd);
-    if (focus) el.addEventListener('click', () => { const p = typeof focus === 'function' ? focus() : focus; if (p) Renderer.centerOn(p.x, p.y); });
+    el.addEventListener('click', () => { if (el._moved) { el._moved = false; return; } if (!focus) return; const p = typeof focus === 'function' ? focus() : focus; if (p) Renderer.centerOn(p.x, p.y); });
+    // seret tweet ke arah mana pun (> 70 px) untuk membuangnya; lepas sebelum itu = kembali
+    let sx = 0, sy = 0, dx = 0, dy = 0, down = false;
+    el.addEventListener('pointerdown', e => { down = true; el._held = true; el._moved = false; sx = e.clientX; sy = e.clientY; dx = dy = 0; try { el.setPointerCapture(e.pointerId); } catch (_) { } });
+    el.addEventListener('pointermove', e => {
+      if (!down) return; dx = e.clientX - sx; dy = e.clientY - sy; const m = Math.hypot(dx, dy);
+      if (m > 6) { el._moved = true; el.classList.add('drag'); }
+      if (el._moved) { el.style.transform = `translate(${dx}px,${dy}px) rotate(${dx * .02}deg)`; el.style.opacity = String(clamp(1 - m / 260, .25, 1)); }
+    });
+    const end = () => {
+      if (!down) return; down = false; el.classList.remove('drag'); const m = Math.hypot(dx, dy);
+      if (el._moved && m > 70) {
+        el.classList.add('gone'); el.style.transform = `translate(${dx / m * 460}px,${dy / m * 460}px)`; el.style.opacity = '0'; setTimeout(() => el.remove(), 300); Audio.tap();
+      } else {
+        el.style.transform = ''; el.style.opacity = ''; el._held = false;
+        if (el._moved) setTimeout(() => { if (!el._held) { el.classList.add('out'); setTimeout(() => el.remove(), 500); } }, 3500);
+      }
+    };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     els.feed.appendChild(el);
     const max = window.innerWidth < 720 ? 3 : 4; while (els.feed.children.length > max) els.feed.firstChild.remove();
-    setTimeout(() => el.classList.add('out'), 7800); setTimeout(() => el.remove(), 8300);
+    setTimeout(() => { if (!el._held) el.classList.add('out'); }, 7800); setTimeout(() => { if (!el._held) el.remove(); }, 8300);
     Audio.pop();
   }
 };
